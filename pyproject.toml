@@ -1,0 +1,26 @@
+[project]
+name = "mailstep-claims-case-study"
+version = "0.1.0"
+description = "Mailstep AI Automation Engineer case study: daily carrier claim automation vertical slice"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "google-genai>=1.0",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/claims"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
