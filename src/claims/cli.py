@@ -10,8 +10,11 @@ from pathlib import Path
 
 from claims.classifier import (
     DEFAULT_MODEL,
+    DEFAULT_SYSTEMONE_BASE_URL,
+    DEFAULT_SYSTEMONE_MODEL,
     CachedPredictionsAdapter,
     GeminiDecision2Adapter,
+    SystemOneAdapter,
     TrackingClassifier,
     get_prompt,
     make_cache_key,
@@ -48,17 +51,35 @@ def _default_cache_path(prompt_version: str) -> Path:
     return Path("eval") / f"predictions_{prompt_version}.json"
 
 
-def _build_classifier(
+def _build_live_classifier(
+    *,
+    provider: str,
+    prompt_version: str,
+    model: str | None,
+    base_url: str,
+) -> GeminiDecision2Adapter | SystemOneAdapter:
+    prompt = get_prompt(prompt_version)
+    if provider == "systemone":
+        return SystemOneAdapter(
+            prompt=prompt,
+            model=model or DEFAULT_SYSTEMONE_MODEL,
+            base_url=base_url,
+        )
+    if provider == "gemini":
+        return GeminiDecision2Adapter(
+            prompt=prompt,
+            model=model or DEFAULT_MODEL,
+        )
+    raise ValueError(f"Unknown provider {provider!r}")
+
+
+def _build_offline_classifier(
     *,
     prompt_version: str,
     predictions_path: Path | None,
-    live: bool,
-    write_cache: Path | None,
-    model: str = DEFAULT_MODEL,
-) -> TrackingClassifier:
+    model: str | None,
+) -> CachedPredictionsAdapter:
     prompt = get_prompt(prompt_version)
-    if live:
-        return GeminiDecision2Adapter(prompt=prompt, model=model)
     cache_path = predictions_path or _default_cache_path(prompt_version)
     return CachedPredictionsAdapter(
         cache_path,
@@ -70,7 +91,7 @@ def _build_classifier(
 def _run_live_and_cache(
     labels: list[TrackingLabel],
     pages: dict[str, str],
-    classifier: GeminiDecision2Adapter,
+    classifier: GeminiDecision2Adapter | SystemOneAdapter,
     target_path: Path,
 ) -> CachedPredictionsAdapter:
     """Call the live classifier for all 20 labeled pages and persist a cache file."""
@@ -148,7 +169,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
     write_cache = Path(args.write_cache) if args.write_cache else None
 
     if args.live:
-        live_clf = GeminiDecision2Adapter(prompt=get_prompt(args.prompt_version), model=args.model)
+        live_clf = _build_live_classifier(
+            provider=args.provider,
+            prompt_version=args.prompt_version,
+            model=args.model,
+            base_url=args.base_url,
+        )
         if write_cache is not None:
             target = write_cache
         else:
@@ -157,11 +183,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
         classifier: TrackingClassifier = _run_live_and_cache(labels, pages, live_clf, target)
         print(f"Wrote live predictions cache: {target}")
     else:
-        classifier = _build_classifier(
+        classifier = _build_offline_classifier(
             prompt_version=args.prompt_version,
             predictions_path=predictions_path,
-            live=False,
-            write_cache=None,
             model=args.model,
         )
 
@@ -252,7 +276,12 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     write_cache = Path(args.write_cache) if args.write_cache else None
 
     if args.live:
-        live_clf = GeminiDecision2Adapter(prompt=get_prompt(args.prompt_version), model=args.model)
+        live_clf = _build_live_classifier(
+            provider=args.provider,
+            prompt_version=args.prompt_version,
+            model=args.model,
+            base_url=args.base_url,
+        )
         if write_cache is not None:
             target = write_cache
         else:
@@ -261,11 +290,9 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         classifier: TrackingClassifier = _run_live_and_cache(labels, pages, live_clf, target)
         print(f"Wrote live predictions cache: {target}")
     else:
-        classifier = _build_classifier(
+        classifier = _build_offline_classifier(
             prompt_version=args.prompt_version,
             predictions_path=predictions_path,
-            live=False,
-            write_cache=None,
             model=args.model,
         )
 
@@ -297,7 +324,9 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--mode", choices=[m.value for m in RolloutMode], default=RolloutMode.DRY_RUN.value)
     run_p.add_argument("--threshold", type=float, default=DEFAULT_CONFIDENCE_THRESHOLD)
     run_p.add_argument("--prompt-version", default="v1")
-    run_p.add_argument("--model", default=DEFAULT_MODEL)
+    run_p.add_argument("--provider", choices=["systemone", "gemini"], default="systemone")
+    run_p.add_argument("--base-url", default=DEFAULT_SYSTEMONE_BASE_URL)
+    run_p.add_argument("--model", default=None)
     run_p.add_argument("--predictions", default=None)
     run_p.add_argument("--live", action="store_true")
     run_p.add_argument("--write-cache", default=None)
@@ -307,7 +336,9 @@ def build_parser() -> argparse.ArgumentParser:
     eval_p.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
     eval_p.add_argument("--threshold", type=float, default=DEFAULT_CONFIDENCE_THRESHOLD)
     eval_p.add_argument("--prompt-version", default="v1")
-    eval_p.add_argument("--model", default=DEFAULT_MODEL)
+    eval_p.add_argument("--provider", choices=["systemone", "gemini"], default="systemone")
+    eval_p.add_argument("--base-url", default=DEFAULT_SYSTEMONE_BASE_URL)
+    eval_p.add_argument("--model", default=None)
     eval_p.add_argument("--predictions", default=None)
     eval_p.add_argument("--live", action="store_true")
     eval_p.add_argument("--write-cache", default=None)

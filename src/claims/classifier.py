@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,12 +21,15 @@ from claims.models import (
 )
 
 DEFAULT_MODEL = "gemini-decision-2"
-DEFAULT_TIMEOUT_SECONDS = 15.0
+DEFAULT_SYSTEMONE_MODEL = "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit"
+DEFAULT_SYSTEMONE_BASE_URL = "http://127.0.0.1:10000"
+DEFAULT_TIMEOUT_SECONDS = 30.0
 MAX_TRANSIENT_RETRIES = 2
 
 # Per-model pricing in USD per 1M tokens.
 MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
     "gemini-decision-2": (0.10, 0.00),
+    "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": (0.00, 0.00),
 }
 
 
@@ -216,6 +221,114 @@ class GeminiDecision2Adapter:
         raise TransientVerificationError(f"{self.model} transient error: {last_transient}")
 
 
+class SystemOneAdapter:
+    """Live adapter for TypeSafe System One endpoints (oMLX / Ollama POST /v1/systemone)."""
+
+    def __init__(
+        self,
+        *,
+        prompt: PromptSpec = PROMPT_V1,
+        model: str = DEFAULT_SYSTEMONE_MODEL,
+        base_url: str = DEFAULT_SYSTEMONE_BASE_URL,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        max_retries: int = MAX_TRANSIENT_RETRIES,
+        api_key: str | None = None,
+    ) -> None:
+        self.prompt = prompt
+        self.model = model
+        self.prompt_sha256 = prompt.sha256
+        self.endpoint = base_url.rstrip("/") + "/v1/systemone"
+        self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.api_key = api_key
+
+    def _parse_response(self, body: dict[str, Any], latency_ms: float) -> Prediction:
+        answers = body.get("answers")
+        if not isinstance(answers, dict) or "tracking_state" not in answers:
+            raise ValueError("SystemOne response missing 'answers.tracking_state'")
+        answer = answers["tracking_state"]
+        if not isinstance(answer, dict):
+            raise ValueError("SystemOne 'tracking_state' answer must be an object")
+
+        choice = answer.get("choice")
+        try:
+            raw_state = TrackingState(choice)
+        except ValueError as exc:
+            raise ValueError(f"SystemOne response returned unknown state {choice!r}") from exc
+
+        probs_raw = answer.get("probabilities")
+        if not isinstance(probs_raw, dict):
+            raise ValueError("SystemOne response missing native probabilities dict")
+        probabilities = {str(k): float(v) for k, v in probs_raw.items()}
+
+        usage = body.get("usage") or {}
+        input_tokens = int(usage.get("input_tokens", 0) or 0)
+        output_tokens = int(usage.get("output_tokens", 0) or 0)
+        cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
+
+        return Prediction(
+            raw_state=raw_state,
+            probabilities=probabilities,
+            probability_source="native",
+            model=self.model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=latency_ms,
+            cost_usd=cost_usd,
+            created_at=datetime.now(timezone.utc).isoformat(),
+        )
+
+    def classify(self, cleaned_html: str) -> Prediction:
+        payload = {
+            "model": self.model,
+            "state": wrap_untrusted_html(cleaned_html),
+            "questions": {
+                "tracking_state": {
+                    "type": "choice",
+                    "instructions": self.prompt.instructions,
+                    "criteria": self.prompt.criteria,
+                }
+            },
+        }
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+
+        data = json.dumps(payload).encode("utf-8")
+        last_transient: Exception | None = None
+
+        for attempt in range(self.max_retries + 1):
+            req = urllib.request.Request(self.endpoint, data=data, headers=headers, method="POST")
+            t0 = time.perf_counter()
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                    raw_body = resp.read().decode("utf-8")
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429 or 500 <= exc.code < 600:
+                    last_transient = exc
+                    if attempt < self.max_retries:
+                        time.sleep(0.5 * (2**attempt))
+                        continue
+                    raise TransientVerificationError(
+                        f"{self.model} HTTP {exc.code} after {self.max_retries + 1} attempts"
+                    ) from exc
+                raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                last_transient = exc
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (2**attempt))
+                    continue
+                raise TransientVerificationError(
+                    f"{self.model} transient error after {self.max_retries + 1} attempts: {exc}"
+                ) from exc
+
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            body = json.loads(raw_body)
+            return self._parse_response(body, latency_ms)
+
+        raise TransientVerificationError(f"{self.model} transient error: {last_transient}")
+
+
 def save_predictions_cache(
     path: Path,
     *,
@@ -280,10 +393,15 @@ def prediction_from_record(record: dict[str, Any]) -> Prediction:
 class CachedPredictionsAdapter:
     """Offline adapter reading frozen JSON predictions keyed by hash triple."""
 
-    def __init__(self, cache_path: Path, *, prompt_sha256: str, model: str) -> None:
+    def __init__(
+        self,
+        cache_path: Path,
+        *,
+        prompt_sha256: str,
+        model: str | None = None,
+    ) -> None:
         self.cache_path = cache_path
         self.prompt_sha256 = prompt_sha256
-        self.model = model
         if not cache_path.exists():
             raise CacheMissError(
                 f"Prediction cache not found at {cache_path}. "
@@ -293,6 +411,10 @@ class CachedPredictionsAdapter:
         entries = doc.get("entries")
         if not isinstance(entries, dict):
             raise ValueError(f"{cache_path}: expected object with 'entries' mapping")
+        resolved_model = model if model is not None else doc.get("model")
+        if not isinstance(resolved_model, str) or not resolved_model.strip():
+            raise ValueError(f"{cache_path}: missing 'model' metadata")
+        self.model = resolved_model
         self._entries: dict[str, dict[str, Any]] = entries
 
     def classify(self, cleaned_html: str) -> Prediction:

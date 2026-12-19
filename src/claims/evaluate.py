@@ -120,7 +120,7 @@ def evaluate_predictions(
     confusion: dict[str, dict[str, int]] = {
         exp.value: {pred.value: 0 for pred in STATES_ORDER} for exp in STATES_ORDER
     }
-    downgrades_by_raw: dict[str, int] = {s.value: 0 for s in STATES_ORDER}
+    downgrades_by_expected: dict[str, int] = {s.value: 0 for s in STATES_ORDER}
 
     rows: list[PageEvalRow] = []
     for lbl, pred in predictions:
@@ -129,7 +129,7 @@ def evaluate_predictions(
         )
         confusion[lbl.expected_state.value][pred.raw_state.value] += 1
         if downgraded:
-            downgrades_by_raw[pred.raw_state.value] += 1
+            downgrades_by_expected[lbl.expected_state.value] += 1
         raw_prob = pred.probabilities.get(pred.raw_state.value)
         bucket = _classify_error_bucket(
             lbl.expected_state, pred.raw_state, effective, verified_in_transit
@@ -206,7 +206,7 @@ def evaluate_predictions(
         probability_source=prob_source,
         rows=rows,
         confusion_matrix=confusion,
-        downgrades_by_raw_state=downgrades_by_raw,
+        downgrades_by_raw_state=downgrades_by_expected,
         expensive_suppressions=[r for r in rows if r.bucket == "expensive_suppression"],
         false_auto_opens=[r for r in rows if r.bucket == "false_auto_open"],
         cheap_zero_cost=[r for r in rows if r.bucket == "cheap_zero_cost"],
@@ -253,7 +253,7 @@ def render_eval_markdown(report: EvalReport) -> str:
             "Rows = expected label (`labels.csv`), Columns = raw model prediction. Rightmost column shows post-gate downgrades at threshold "
             f"`{report.threshold:.2f}`.",
             "",
-            "| expected \\ predicted | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | post-gate downgrades (by raw row) |",
+            "| expected \\ predicted | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | post-gate downgrades |",
             "| --- | ---: | ---: | ---: | ---: | ---: |",
         ]
     )
