@@ -204,19 +204,24 @@ def test_prediction_from_record_rejects_unknown_probability_source() -> None:
         )
 
 
-def test_make_html_verify_degrades_oversized_page_to_none_while_propagating_cache_miss() -> None:
+def test_make_html_verify_degrades_oversized_page_to_none_while_propagating_cache_and_schema_errors() -> None:
     class StubClassifier:
         model = "stub"
         prompt_sha256 = "abc"
 
         def classify(self, cleaned_html: str) -> Prediction:
+            if "schema_err" in cleaned_html:
+                raise ValueError("corrupt cache / schema mismatch")
             raise CacheMissError("missing")
 
     pages = {
         "BIG": "<main>" + ("x" * 20_000) + "</main>",
+        "BAD_SCHEMA": "<main><p>schema_err</p></main>",
         "OK": "<main><p>status</p></main>",
     }
     verify = _make_html_verify(pages, StubClassifier())
     assert verify("BIG") is None
+    with pytest.raises(ValueError, match="schema mismatch"):
+        verify("BAD_SCHEMA")
     with pytest.raises(CacheMissError):
         verify("OK")

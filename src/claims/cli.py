@@ -147,11 +147,11 @@ def _make_html_verify(pages: dict[str, str], classifier: TrackingClassifier):
             return None
         try:
             cleaned = clean_tracking_html(html)
-            return classifier.classify(cleaned)
         except ValueError:
-            # Oversized HTML, malformed API JSON, or invalid probabilities degrade this
-            # single order to an unverified draft instead of aborting the batch.
+            # Oversized or unreadable HTML degrades this single order to an unverified
+            # draft; cache/API schema ValueErrors from classify() still abort loudly.
             return None
+        return classifier.classify(cleaned)
 
     return verify
 
