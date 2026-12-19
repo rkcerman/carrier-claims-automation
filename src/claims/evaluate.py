@@ -85,7 +85,7 @@ class EvalReport:
     probability_source: str
     rows: list[PageEvalRow]
     confusion_matrix: dict[str, dict[str, int]]
-    downgrades_by_raw_state: dict[str, int]
+    downgrades_by_expected_state: dict[str, int]
     expensive_suppressions: list[PageEvalRow]
     false_auto_opens: list[PageEvalRow]
     cheap_zero_cost: list[PageEvalRow]
@@ -265,7 +265,7 @@ def evaluate_predictions(
         probability_source=prob_source,
         rows=rows,
         confusion_matrix=confusion,
-        downgrades_by_raw_state=downgrades_by_expected,
+        downgrades_by_expected_state=downgrades_by_expected,
         expensive_suppressions=[r for r in rows if r.bucket == "expensive_suppression"],
         false_auto_opens=[r for r in rows if r.bucket == "false_auto_open"],
         cheap_zero_cost=[r for r in rows if r.bucket == "cheap_zero_cost"],
@@ -326,7 +326,7 @@ def render_eval_markdown(
     )
     for exp in STATES_ORDER:
         row_counts = report.confusion_matrix[exp.value]
-        dg = report.downgrades_by_raw_state[exp.value]
+        dg = report.downgrades_by_expected_state[exp.value]
         lines.append(
             f"| `{exp.value}` | {row_counts['DELIVERED']} | {row_counts['IN_TRANSIT']} | {row_counts['RETURNING']} | {row_counts['UNKNOWN']} | {dg} |"
         )

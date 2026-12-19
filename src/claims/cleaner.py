@@ -57,7 +57,7 @@ def clean_tracking_html(
 
     # Remove explicitly hidden elements (guarding against decomposed descendants).
     for tag in list(soup.find_all(True)):
-        if tag.attrs is None:
+        if tag.decomposed:
             continue
         if _is_hidden_tag(tag):
             tag.decompose()
@@ -68,5 +68,7 @@ def clean_tracking_html(
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
 
     if len(cleaned) > max_cleaned_chars:
-        cleaned = cleaned[:max_cleaned_chars]
+        raise ValueError(
+            f"Cleaned HTML exceeds length cap ({len(cleaned)} chars > {max_cleaned_chars} chars)"
+        )
     return cleaned

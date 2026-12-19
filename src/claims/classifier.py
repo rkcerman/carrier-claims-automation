@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -20,6 +22,7 @@ from claims.models import (
     TrackingState,
     TransientVerificationError,
 )
+from claims.rules import is_valid_probability
 
 DEFAULT_MODEL = "gemini-decision-2"
 DEFAULT_SYSTEMONE_MODEL = "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit"
@@ -96,9 +99,25 @@ def make_cache_key(cleaned_html: str, prompt_sha256: str, model: str) -> str:
     return f"{cleaned_hash}:{prompt_sha256}:{model}"
 
 
+_UNTRUSTED_WRAPPER_TAG_RE = re.compile(r"</?\s*untrusted_tracking_html\b[^>]*>", re.IGNORECASE)
+
+
 def wrap_untrusted_html(cleaned_html: str) -> str:
     """Delimit cleaned tracking HTML explicitly as untrusted data."""
-    return f"<untrusted_tracking_html>\n{cleaned_html}\n</untrusted_tracking_html>"
+    safe_html = _UNTRUSTED_WRAPPER_TAG_RE.sub("", cleaned_html)
+    return f"<untrusted_tracking_html>\n{safe_html}\n</untrusted_tracking_html>"
+
+
+def _parse_probabilities(probs_raw: object, *, source: str) -> dict[str, float]:
+    """Validate raw probability mapping before float conversion (rejecting bool/str/NaN)."""
+    if not isinstance(probs_raw, dict):
+        raise ValueError(f"{source} missing native probabilities dict")
+    probabilities: dict[str, float] = {}
+    for k, v in probs_raw.items():
+        if not is_valid_probability(v):
+            raise ValueError(f"{source} returned invalid probability for {k!r}: {v!r}")
+        probabilities[str(k)] = float(v)
+    return probabilities
 
 
 def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -165,7 +184,6 @@ class GeminiDecision2Adapter:
             }
         }
 
-        last_transient: Exception | None = None
         for attempt in range(self.max_retries + 1):
             t0 = time.perf_counter()
             try:
@@ -177,7 +195,6 @@ class GeminiDecision2Adapter:
                 )
             except Exception as exc:
                 if _is_transient_error(exc):
-                    last_transient = exc
                     if attempt < self.max_retries:
                         time.sleep(0.5 * (2**attempt))
                         continue
@@ -198,10 +215,9 @@ class GeminiDecision2Adapter:
             except ValueError as exc:
                 raise ValueError(f"Decision response returned unknown state {choice!r}") from exc
 
-            probs_raw = getattr(answer, "probabilities", None)
-            if not isinstance(probs_raw, dict):
-                raise ValueError("Decision response missing native probabilities dict")
-            probabilities = {str(k): float(v) for k, v in probs_raw.items()}
+            probabilities = _parse_probabilities(
+                getattr(answer, "probabilities", None), source="Decision response"
+            )
 
             usage = getattr(resp, "usage", None)
             input_tokens = int(getattr(usage, "total_input_tokens", 0) or 0)
@@ -220,7 +236,7 @@ class GeminiDecision2Adapter:
                 created_at=datetime.now(timezone.utc).isoformat(),
             )
 
-        raise TransientVerificationError(f"{self.model} transient error: {last_transient}")
+        raise AssertionError("unreachable")
 
 
 class SystemOneAdapter:
@@ -240,7 +256,11 @@ class SystemOneAdapter:
         self.prompt = prompt
         self.model = model
         self.prompt_sha256 = prompt.sha256
-        self.endpoint = base_url.rstrip("/") + path
+        endpoint = base_url.rstrip("/") + path
+        parsed = urllib.parse.urlsplit(endpoint)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Invalid SystemOne endpoint URL: {endpoint!r}")
+        self.endpoint = endpoint
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.api_key = api_key
@@ -259,10 +279,7 @@ class SystemOneAdapter:
         except ValueError as exc:
             raise ValueError(f"SystemOne response returned unknown state {choice!r}") from exc
 
-        probs_raw = answer.get("probabilities")
-        if not isinstance(probs_raw, dict):
-            raise ValueError("SystemOne response missing native probabilities dict")
-        probabilities = {str(k): float(v) for k, v in probs_raw.items()}
+        probabilities = _parse_probabilities(answer.get("probabilities"), source="SystemOne response")
 
         usage = body.get("usage") or {}
         input_tokens = int(usage.get("input_tokens", 0) or 0)
@@ -303,21 +320,18 @@ class SystemOneAdapter:
             },
         }
         headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-
         data = json.dumps(payload).encode("utf-8")
-        last_transient: Exception | None = None
 
         for attempt in range(self.max_retries + 1):
             req = urllib.request.Request(self.endpoint, data=data, headers=headers, method="POST")
+            if self.api_key:
+                req.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
             t0 = time.perf_counter()
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                     raw_body = resp.read().decode("utf-8")
             except urllib.error.HTTPError as exc:
                 if exc.code == 429 or 500 <= exc.code < 600:
-                    last_transient = exc
                     if attempt < self.max_retries:
                         time.sleep(0.5 * (2**attempt))
                         continue
@@ -325,8 +339,18 @@ class SystemOneAdapter:
                         f"{self.model} HTTP {exc.code} after {self.max_retries + 1} attempts"
                     ) from exc
                 raise
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
-                last_transient = exc
+            except urllib.error.URLError as exc:
+                # Only treat genuine connection/timeout errors as transient; let TLS, DNS/wrong-host,
+                # and URL configuration errors fail loudly instead of deferring claims as SKIP.
+                if not isinstance(exc.reason, (TimeoutError, ConnectionError)):
+                    raise
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (2**attempt))
+                    continue
+                raise TransientVerificationError(
+                    f"{self.model} transient error after {self.max_retries + 1} attempts: {exc}"
+                ) from exc
+            except (TimeoutError, ConnectionError) as exc:
                 if attempt < self.max_retries:
                     time.sleep(0.5 * (2**attempt))
                     continue
@@ -338,7 +362,7 @@ class SystemOneAdapter:
             body = json.loads(raw_body)
             return self._parse_response(body, latency_ms)
 
-        raise TransientVerificationError(f"{self.model} transient error: {last_transient}")
+        raise AssertionError("unreachable")
 
 
 def save_predictions_cache(
@@ -384,7 +408,11 @@ def record_from_prediction(file: str, cleaned_html: str, pred: Prediction) -> di
 def prediction_from_record(record: dict[str, Any]) -> Prediction:
     """Deserialize one cached prediction record."""
     source_raw = record.get("probability_source", "native")
-    prob_source: ProbabilitySource = "self-reported" if source_raw == "self-reported" else "native"
+    if source_raw not in ("native", "self-reported"):
+        raise ValueError(
+            f"Cached record for {record.get('file')!r} has invalid probability_source {source_raw!r}"
+        )
+    prob_source: ProbabilitySource = source_raw
     probs = record.get("probabilities")
     if not isinstance(probs, dict):
         raise ValueError(f"Cached record for {record.get('file')!r} has non-dict probabilities")

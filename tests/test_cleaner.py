@@ -57,5 +57,5 @@ def test_enforces_raw_size_and_cleaned_length_caps() -> None:
     with pytest.raises(ValueError, match="size cap"):
         clean_tracking_html("<main>" + ("x" * 300_000) + "</main>", max_raw_bytes=256 * 1024)
 
-    cleaned = clean_tracking_html("<main>" + ("a" * 20_000) + "</main>", max_cleaned_chars=1000)
-    assert len(cleaned) == 1000
+    with pytest.raises(ValueError, match="length cap"):
+        clean_tracking_html("<main>" + ("a" * 20_000) + "</main>", max_cleaned_chars=1000)

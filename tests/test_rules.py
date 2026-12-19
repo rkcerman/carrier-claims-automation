@@ -201,6 +201,38 @@ def test_confidence_gate_invalid_secondary_class_fails_closed() -> None:
     assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.UNKNOWN, True, False)
 
 
+def test_confidence_gate_rejects_unknown_probability_keys() -> None:
+    pred = _pred(TrackingState.IN_TRANSIT, {"IN_TRANSIT": 0.95, "LOST": 0.60})
+    assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.IN_TRANSIT, True, False)
+
+
+def test_confidence_gate_fails_closed_on_self_reported_source() -> None:
+    pred = Prediction(
+        raw_state=TrackingState.DELIVERED,
+        probabilities={"DELIVERED": 1.0},
+        probability_source="self-reported",
+        model="prompted-llm",
+    )
+    assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.UNKNOWN, True, False)
+
+
+@pytest.mark.parametrize("bad_threshold", [0.0, -0.5, 1.01, 90.0, float("nan"), float("inf"), True])
+def test_confidence_gate_rejects_invalid_threshold(bad_threshold: object) -> None:
+    pred = _pred(TrackingState.IN_TRANSIT, {"IN_TRANSIT": 0.99})
+    with pytest.raises(ValueError, match="threshold"):
+        apply_confidence_gate(pred, "B", bad_threshold)  # type: ignore[arg-type]
+
+
+def test_resolve_reporter_strips_whitespace_and_ignores_blank_newer_complaint() -> None:
+    complaints = [
+        Complaint("c1", "O1", "Hračky Epsilon ", "closed", "damaged", "valid@x.example", "2026-10-01T10:00:00+02:00"),
+        Complaint("c2", "O2", " Hračky Epsilon", "open", "loss", "   ", "2026-10-20T10:00:00+02:00"),
+    ]
+    matrix = {"Kosmetika Delta": "claims@kosmetika-delta.example"}
+    assert resolve_reporter(" Kosmetika Delta ", matrix, complaints) == "claims@kosmetika-delta.example"
+    assert resolve_reporter("Hračky Epsilon", matrix, complaints) == "valid@x.example"
+
+
 def test_target_status_for_rollout_modes() -> None:
     assert target_status_for(Action.SKIP, "B", VerificationStatus.NOT_NEEDED, RolloutMode.AUTO) is None
     assert target_status_for(Action.CREATE, "B", VerificationStatus.VERIFIED, RolloutMode.DRY_RUN) is None

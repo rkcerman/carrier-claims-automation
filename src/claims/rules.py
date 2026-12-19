@@ -99,13 +99,6 @@ def dedupe_key(order: Order) -> str:
     return order.order_id
 
 
-def blocking_states_for(definition: DefinitionId) -> frozenset[TrackingState]:
-    """Return tracking states that block claim creation for a definition."""
-    if definition == "B":
-        return frozenset({TrackingState.DELIVERED, TrackingState.RETURNING})
-    return frozenset({TrackingState.DELIVERED, TrackingState.RETURNING, TrackingState.IN_TRANSIT})
-
-
 def is_valid_probability(value: object) -> bool:
     """Strict probability check: finite float/int (not bool) within [0.0, 1.0]."""
     return (
@@ -116,21 +109,30 @@ def is_valid_probability(value: object) -> bool:
     )
 
 
+def validate_threshold(threshold: object) -> float:
+    """Validate confidence threshold strictly within (0.0, 1.0]."""
+    if not is_valid_probability(threshold) or float(threshold) <= 0.0:
+        raise ValueError(f"Confidence threshold must be finite and in (0.0, 1.0], got {threshold!r}")
+    return float(threshold)
+
+
 SKIP_STATES: tuple[TrackingState, ...] = (TrackingState.DELIVERED, TrackingState.RETURNING)
+KNOWN_STATE_KEYS: frozenset[str] = frozenset(s.value for s in TrackingState)
 PROBABILITY_SUM_TOLERANCE = 0.01
 
 
 def class_distribution(prediction: Prediction) -> dict[TrackingState, float] | None:
     """All four class probabilities (a missing class counts as 0.0).
 
-    Returns None when any value is invalid or the total exceeds 1, so callers fail closed.
+    Returns None when any key is unrecognized, any value is invalid, or the total
+    exceeds 1 + tolerance, so callers fail closed.
     """
-    probs: dict[TrackingState, float] = {}
-    for state in TrackingState:
-        value = prediction.probabilities.get(state.value, 0.0)
-        if not is_valid_probability(value):
+    for key, value in prediction.probabilities.items():
+        if key not in KNOWN_STATE_KEYS or not is_valid_probability(value):
             return None
-        probs[state] = float(value)
+    probs: dict[TrackingState, float] = {
+        state: float(prediction.probabilities.get(state.value, 0.0)) for state in TrackingState
+    }
     if sum(probs.values()) > 1.0 + PROBABILITY_SUM_TOLERANCE:
         return None
     return probs
@@ -162,8 +164,9 @@ def apply_confidence_gate(
     everything else becomes UNKNOWN. Invalid distributions skip steps 1-2 (fail closed).
     One threshold serves both decisions for simplicity; their error costs differ.
     """
+    threshold = validate_threshold(threshold)
     raw_state = prediction.raw_state
-    probs = class_distribution(prediction)
+    probs = class_distribution(prediction) if prediction.probability_source == "native" else None
 
     if probs is not None:
         if sum(probs[s] for s in SKIP_STATES) >= threshold:
@@ -182,21 +185,25 @@ def resolve_reporter(
     complaints: list[Complaint],
 ) -> str | None:
     """Resolve reporter email: matrix beats history; history picks newest createdAt."""
-    matrix_email = reporters_matrix.get(client)
+    client_key = client.strip()
+    matrix_email = reporters_matrix.get(client_key)
     if matrix_email is not None and matrix_email.strip():
         return matrix_email.strip()
 
     best_dt: datetime | None = None
     best_email: str | None = None
     for complaint in complaints:
-        if complaint.client != client:
+        if complaint.client.strip() != client_key:
+            continue
+        email = complaint.reporter.strip()
+        if not email:
             continue
         parsed = parse_iso_aware(complaint.created_at)
         if parsed is None:
             continue
         if best_dt is None or parsed > best_dt:
             best_dt = parsed
-            best_email = complaint.reporter.strip()
+            best_email = email
     return best_email or None
 
 

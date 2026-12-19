@@ -100,7 +100,7 @@ def load_orders(path: Path) -> list[Order]:
             Order(
                 order_id=_require_str(row, "orderId", ctx),
                 order_number=_optional_str(row, "orderNumber", ctx),
-                client=_require_str(row, "client", ctx),
+                client=_require_str(row, "client", ctx).strip(),
                 carrier=_optional_str(row, "carrier", ctx),
                 shipping_method=_require_str(row, "shippingMethod", ctx),
                 tracking_number=_optional_str(row, "trackingNumber", ctx),
@@ -129,7 +129,7 @@ def load_complaints(path: Path) -> list[Complaint]:
             Complaint(
                 complaint_id=_require_str(row, "complaintId", ctx),
                 order_number=_require_str(row, "orderNumber", ctx),
-                client=_require_str(row, "client", ctx),
+                client=_require_str(row, "client", ctx).strip(),
                 status=_require_str(row, "status", ctx),
                 reason=_require_str(row, "reason", ctx),
                 reporter=_require_str(row, "reporter", ctx),

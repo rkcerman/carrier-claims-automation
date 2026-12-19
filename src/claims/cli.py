@@ -43,7 +43,7 @@ from claims.models import (
     TrackingLabel,
     VerificationStatus,
 )
-from claims.rules import DEFAULT_CONFIDENCE_THRESHOLD
+from claims.rules import DEFAULT_CONFIDENCE_THRESHOLD, validate_threshold
 
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_EVAL_OUT = Path("docs/eval-results.md")
@@ -145,8 +145,13 @@ def _make_html_verify(pages: dict[str, str], classifier: TrackingClassifier):
         html = pages.get(tracking_number)
         if html is None:
             return None
-        cleaned = clean_tracking_html(html)
-        return classifier.classify(cleaned)
+        try:
+            cleaned = clean_tracking_html(html)
+            return classifier.classify(cleaned)
+        except ValueError:
+            # Oversized HTML, malformed API JSON, or invalid probabilities degrade this
+            # single order to an unverified draft instead of aborting the batch.
+            return None
 
     return verify
 
@@ -171,7 +176,7 @@ def _make_label_stub_verify(labels: list[TrackingLabel]):
 def _cmd_run(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
     mode = RolloutMode(args.mode)
-    threshold = float(args.threshold)
+    threshold = validate_threshold(float(args.threshold))
 
     rules = load_rules(data_dir / "rules.yaml")
     orders = load_orders(data_dir / "orders.json")
@@ -282,7 +287,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 def _cmd_eval(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
-    threshold = float(args.threshold)
+    threshold = validate_threshold(float(args.threshold))
     out_path = Path(args.out)
 
     labels = load_labels(data_dir / "tracking" / "labels.csv")
@@ -317,8 +322,6 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         prompt = get_prompt(args.prompt_version)
         default_cache = _default_cache_path(args.prompt_version)
         for sib in sorted(default_cache.parent.glob(f"predictions_{args.prompt_version}_*.json")):
-            if sib.name.startswith("predictions_live_"):
-                continue
             sib_clf = CachedPredictionsAdapter(sib, prompt_sha256=prompt.sha256)
             comparisons.append(
                 evaluate_predictions(

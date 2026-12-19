@@ -76,6 +76,7 @@ Within a 4–5 hour scope, Python + `uv` offered the fastest, cleanest tooling f
 - **Existing complaints:** Literal brief behavior — any matching record in `complaints.json` (`draft`/`open`/`closed`) skips the order; closed-different-reason nuance is raised in `docs/questions.md`.
 - **Confidence threshold `0.90`:** Derived from an assumed error-cost ratio (skip iff `P(DELIVERED)+P(RETURNING) ≥ C_miss / (C_miss + C_draft)`, ≈ `0.91` at 10:1), not tuned on `n = 20`. The model's native probabilities are uncalibrated; calibration against clerk decisions belongs in the `dry_run` weeks.
 - **Pre-inspection disclosure:** All 20 tracking pages were inspected before writing `v1`; prompt `v1` uses only the four verbatim state definitions from `data/README.md` with zero leaked examples from `labels.csv`.
+- **Fixture replay & strict loaders:** `claims run` intentionally replays the brief's pinned run moment (`2026-11-02 07:30 Europe/Prague`), and fixture loaders fail fast on schema violations by design.
 
 ## Intentionally Skipped
 
