@@ -116,35 +116,64 @@ def is_valid_probability(value: object) -> bool:
     )
 
 
+SKIP_STATES: tuple[TrackingState, ...] = (TrackingState.DELIVERED, TrackingState.RETURNING)
+PROBABILITY_SUM_TOLERANCE = 0.01
+
+
+def class_distribution(prediction: Prediction) -> dict[TrackingState, float] | None:
+    """All four class probabilities (a missing class counts as 0.0).
+
+    Returns None when any value is invalid or the total exceeds 1, so callers fail closed.
+    """
+    probs: dict[TrackingState, float] = {}
+    for state in TrackingState:
+        value = prediction.probabilities.get(state.value, 0.0)
+        if not is_valid_probability(value):
+            return None
+        probs[state] = float(value)
+    if sum(probs.values()) > 1.0 + PROBABILITY_SUM_TOLERANCE:
+        return None
+    return probs
+
+
+def skip_probability(prediction: Prediction) -> float | None:
+    """P(DELIVERED) + P(RETURNING): both states lead to the same action (skip the claim)."""
+    probs = class_distribution(prediction)
+    if probs is None:
+        return None
+    return sum(probs[s] for s in SKIP_STATES)
+
+
 def apply_confidence_gate(
     prediction: Prediction,
     definition: DefinitionId,
     threshold: float = DEFAULT_CONFIDENCE_THRESHOLD,
 ) -> tuple[TrackingState, bool, bool]:
-    """Apply the unified fail-closed confidence gate.
+    """Apply the fail-closed confidence gate to the model's full class distribution.
 
     Returns (effective_state, low_confidence_downgrade, is_verified_in_transit).
-    - Blocking states require a valid probability >= threshold; else downgrade
-      to UNKNOWN (low_confidence_downgrade=True).
-    - Def B IN_TRANSIT counts as verified ONLY if its probability is valid and
-      >= threshold; otherwise it remains IN_TRANSIT but unverified
-      (low_confidence_downgrade=True).
+    The gate makes two separate decisions, checked in this order:
+    1. Skip vs. claim: skip only if P(DELIVERED) + P(RETURNING) >= threshold; the
+       effective state is whichever of the two is larger. Checked first, whatever
+       the top class is.
+    2. P(IN_TRANSIT) >= threshold: Def B -> verified (may auto-open);
+       Def A -> IN_TRANSIT (routed to NEEDS_REVIEW by the engine).
+    Otherwise Def B top-class IN_TRANSIT stays IN_TRANSIT but unverified, and
+    everything else becomes UNKNOWN. Invalid distributions skip steps 1-2 (fail closed).
+    One threshold serves both decisions for simplicity; their error costs differ.
     """
     raw_state = prediction.raw_state
-    p = prediction.probabilities.get(raw_state.value)
-    confident = is_valid_probability(p) and float(p) >= threshold
+    probs = class_distribution(prediction)
 
-    if raw_state in blocking_states_for(definition):
-        if confident:
-            return raw_state, False, False
-        return TrackingState.UNKNOWN, True, False
+    if probs is not None:
+        if sum(probs[s] for s in SKIP_STATES) >= threshold:
+            return max(SKIP_STATES, key=probs.__getitem__), False, False
+        if probs[TrackingState.IN_TRANSIT] >= threshold:
+            return TrackingState.IN_TRANSIT, False, definition == "B"
 
     if definition == "B" and raw_state == TrackingState.IN_TRANSIT:
-        if confident:
-            return TrackingState.IN_TRANSIT, False, True
         return TrackingState.IN_TRANSIT, True, False
-
-    return TrackingState.UNKNOWN, False, False
+    return TrackingState.UNKNOWN, raw_state != TrackingState.UNKNOWN, False
 
 
 def resolve_reporter(

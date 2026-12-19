@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ from pathlib import Path
 from claims.classifier import (
     DEFAULT_MODEL,
     DEFAULT_SYSTEMONE_BASE_URL,
+    OPENROUTER_BASE_URL,
     DEFAULT_SYSTEMONE_MODEL,
     CachedPredictionsAdapter,
     GeminiDecision2Adapter,
@@ -23,7 +25,7 @@ from claims.classifier import (
 )
 from claims.cleaner import clean_tracking_html
 from claims.engine import evaluate_batch
-from claims.evaluate import evaluate_predictions, render_eval_markdown
+from claims.evaluate import EvalReport, evaluate_predictions, render_eval_markdown
 from claims.loaders import (
     load_complaints,
     load_labels,
@@ -64,6 +66,20 @@ def _build_live_classifier(
             prompt=prompt,
             model=model or DEFAULT_SYSTEMONE_MODEL,
             base_url=base_url,
+        )
+    if provider == "openrouter":
+        if not model:
+            raise ValueError("--provider openrouter needs --model (e.g. google/gemini-decision-2)")
+        api_key = os.environ.get("OPENROUTER_API_KEY")
+        if not api_key:
+            raise ValueError("OPENROUTER_API_KEY is not set")
+        # OpenRouter's decisions endpoint takes the same System One request/response shape.
+        return SystemOneAdapter(
+            prompt=prompt,
+            model=model,
+            base_url=OPENROUTER_BASE_URL,
+            path="/v1/decisions",
+            api_key=api_key,
         )
     if provider == "gemini":
         return GeminiDecision2Adapter(
@@ -296,6 +312,24 @@ def _cmd_eval(args: argparse.Namespace) -> int:
             model=args.model,
         )
 
+    comparisons: list[EvalReport] = []
+    if not args.live and predictions_path is None:
+        prompt = get_prompt(args.prompt_version)
+        default_cache = _default_cache_path(args.prompt_version)
+        for sib in sorted(default_cache.parent.glob(f"predictions_{args.prompt_version}_*.json")):
+            if sib.name.startswith("predictions_live_"):
+                continue
+            sib_clf = CachedPredictionsAdapter(sib, prompt_sha256=prompt.sha256)
+            comparisons.append(
+                evaluate_predictions(
+                    labels,
+                    pages,
+                    sib_clf,
+                    prompt_version=args.prompt_version,
+                    threshold=threshold,
+                )
+            )
+
     report = evaluate_predictions(
         labels,
         pages,
@@ -304,7 +338,10 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         threshold=threshold,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(render_eval_markdown(report), encoding="utf-8")
+    out_path.write_text(
+        render_eval_markdown(report, comparisons=comparisons or None),
+        encoding="utf-8",
+    )
     print(
         f"Eval complete: {report.raw_correct}/{report.total_pages} raw correct "
         f"| expensive_suppressions={len(report.expensive_suppressions)} "
@@ -324,7 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--mode", choices=[m.value for m in RolloutMode], default=RolloutMode.DRY_RUN.value)
     run_p.add_argument("--threshold", type=float, default=DEFAULT_CONFIDENCE_THRESHOLD)
     run_p.add_argument("--prompt-version", default="v1")
-    run_p.add_argument("--provider", choices=["systemone", "gemini"], default="systemone")
+    run_p.add_argument("--provider", choices=["systemone", "openrouter", "gemini"], default="systemone")
     run_p.add_argument("--base-url", default=DEFAULT_SYSTEMONE_BASE_URL)
     run_p.add_argument("--model", default=None)
     run_p.add_argument("--predictions", default=None)
@@ -336,7 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_p.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
     eval_p.add_argument("--threshold", type=float, default=DEFAULT_CONFIDENCE_THRESHOLD)
     eval_p.add_argument("--prompt-version", default="v1")
-    eval_p.add_argument("--provider", choices=["systemone", "gemini"], default="systemone")
+    eval_p.add_argument("--provider", choices=["systemone", "openrouter", "gemini"], default="systemone")
     eval_p.add_argument("--base-url", default=DEFAULT_SYSTEMONE_BASE_URL)
     eval_p.add_argument("--model", default=None)
     eval_p.add_argument("--predictions", default=None)

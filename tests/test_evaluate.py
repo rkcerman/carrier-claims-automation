@@ -8,6 +8,7 @@ import pytest
 
 from claims.classifier import (
     CachedPredictionsAdapter,
+    SystemOneAdapter,
     make_cache_key,
     record_from_prediction,
     save_predictions_cache,
@@ -78,8 +79,12 @@ def test_offline_eval_metrics_per_page_table_and_sweep(tmp_path: Path) -> None:
     assert "## Per-Page Results" in md
     assert "KV2026100101.html" in md
     assert "DT9100112.html" in md
-    assert "policy prior" in md
+    assert "error-cost ratio" in md
     assert "Raw 4×4 Confusion Matrix" in md
+    assert "## Score Separation" in md
+    assert [s.decision for s in report.separation] == ["skip claim", "auto-open (Def B)"]
+    for sep in report.separation:
+        assert 0 <= sep.passable <= sep.must_pass
     # Ensure cache file never leaked raw HTML.
     cache_text = cache_path.read_text(encoding="utf-8")
     assert "<main" not in cache_text
@@ -99,3 +104,32 @@ def test_self_reported_probabilities_mark_sweep_not_meaningful(tmp_path: Path) -
     report = evaluate_predictions(labels, pages, adapter, prompt_version="v1")
     md = render_eval_markdown(report)
     assert "not meaningful" in md
+
+
+def test_render_eval_markdown_includes_model_comparison(tmp_path: Path) -> None:
+    cache_path, labels, pages, prompt, model = _build_temp_cache(tmp_path)
+    adapter = CachedPredictionsAdapter(cache_path, prompt_sha256=prompt.sha256, model=model)
+    report = evaluate_predictions(labels, pages, adapter, prompt_version="v1")
+    md = render_eval_markdown(report, comparisons=[report])
+    assert "## Model Comparison (`v1`)" in md
+    assert md.count(f"| `{model}` |") == 2
+
+
+def test_systemone_adapter_uses_billed_cost_and_rejects_invalid_cost() -> None:
+    adapter = SystemOneAdapter(model="google/gemini-decision-2")
+    body = {
+        "answers": {
+            "tracking_state": {
+                "choice": "DELIVERED",
+                "probabilities": {"DELIVERED": 0.99, "IN_TRANSIT": 0.005, "RETURNING": 0.002, "UNKNOWN": 0.003},
+            }
+        },
+        "usage": {"input_tokens": 500, "output_tokens": 0, "cost": 0.00005},
+    }
+    pred = adapter._parse_response(body, latency_ms=200.0)
+    assert pred.cost_usd == pytest.approx(0.00005)
+
+    for bad_cost in (True, -0.01, float("nan"), "0.01"):
+        body["usage"]["cost"] = bad_cost
+        fallback = adapter._parse_response(body, latency_ms=200.0)
+        assert fallback.cost_usd == 0.0

@@ -12,7 +12,13 @@ from claims.models import (
     TrackingLabel,
     TrackingState,
 )
-from claims.rules import DEFAULT_CONFIDENCE_THRESHOLD, apply_confidence_gate
+from claims.rules import (
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    SKIP_STATES,
+    apply_confidence_gate,
+    class_distribution,
+    skip_probability,
+)
 
 STATES_ORDER: tuple[TrackingState, ...] = (
     TrackingState.DELIVERED,
@@ -34,6 +40,7 @@ class PageEvalRow:
     predicted: TrackingState
     effective_def_b: TrackingState
     probability: float | None
+    skip_probability: float | None
     probability_source: str
     correct_raw: bool
     low_confidence_downgrade: bool
@@ -56,6 +63,19 @@ class SweepRow:
 
 
 @dataclass(frozen=True)
+class SeparationRow:
+    """Threshold-free check: can any cut-off act on the right pages with zero errors?"""
+
+    decision: str
+    score: str
+    worst_file: str | None  # highest-scoring page that must NOT pass this decision
+    worst_expected: str | None
+    worst_score: float
+    passable: int  # must-pass pages scoring strictly above worst_score
+    must_pass: int
+
+
+@dataclass(frozen=True)
 class EvalReport:
     model: str
     prompt_version: str
@@ -70,6 +90,7 @@ class EvalReport:
     false_auto_opens: list[PageEvalRow]
     cheap_zero_cost: list[PageEvalRow]
     sweep: list[SweepRow]
+    separation: list[SeparationRow]
     mean_latency_ms: float
     median_latency_ms: float
     total_cost_usd: float
@@ -96,6 +117,43 @@ def _classify_error_bucket(
         return "false_auto_open"
     # Everything else: extra UNKNOWN (harmless draft), DELIVERED<->RETURNING swap, or gated downgrade.
     return "cheap_zero_cost"
+
+
+def _separation(
+    decision: str,
+    score: str,
+    scored: list[tuple[TrackingLabel, float]],
+    should_pass: frozenset[TrackingState],
+) -> SeparationRow:
+    positives = [(lbl, x) for lbl, x in scored if lbl.expected_state in should_pass]
+    negatives = [(lbl, x) for lbl, x in scored if lbl.expected_state not in should_pass]
+    worst = max(negatives, key=lambda t: t[1], default=None)
+    ceiling = worst[1] if worst else -1.0
+    return SeparationRow(
+        decision=decision,
+        score=score,
+        worst_file=worst[0].file if worst else None,
+        worst_expected=worst[0].expected_state.value if worst else None,
+        worst_score=ceiling,
+        passable=sum(1 for _, x in positives if x > ceiling),
+        must_pass=len(positives),
+    )
+
+
+def compute_separation(predictions: list[tuple[TrackingLabel, Prediction]]) -> list[SeparationRow]:
+    """Per decision: the highest score among pages that must not pass, and how many
+    must-pass pages still score above it. Invalid distributions score 0 (fail closed)."""
+    skip_scored = [(lbl, skip_probability(pred) or 0.0) for lbl, pred in predictions]
+    open_scored = []
+    for lbl, pred in predictions:
+        probs = class_distribution(pred)
+        open_scored.append((lbl, probs[TrackingState.IN_TRANSIT] if probs else 0.0))
+    return [
+        _separation("skip claim", "P(DELIVERED)+P(RETURNING)", skip_scored, frozenset(SKIP_STATES)),
+        _separation(
+            "auto-open (Def B)", "P(IN_TRANSIT)", open_scored, frozenset({TrackingState.IN_TRANSIT})
+        ),
+    ]
 
 
 def evaluate_predictions(
@@ -143,6 +201,7 @@ def evaluate_predictions(
                 predicted=pred.raw_state,
                 effective_def_b=effective,
                 probability=raw_prob,
+                skip_probability=skip_probability(pred),
                 probability_source=pred.probability_source,
                 correct_raw=(pred.raw_state == lbl.expected_state),
                 low_confidence_downgrade=downgraded,
@@ -211,6 +270,7 @@ def evaluate_predictions(
         false_auto_opens=[r for r in rows if r.bucket == "false_auto_open"],
         cheap_zero_cost=[r for r in rows if r.bucket == "cheap_zero_cost"],
         sweep=sweep,
+        separation=compute_separation(predictions),
         mean_latency_ms=statistics.mean(latencies) if latencies else 0.0,
         median_latency_ms=statistics.median(latencies) if latencies else 0.0,
         total_cost_usd=total_cost,
@@ -219,8 +279,12 @@ def evaluate_predictions(
     )
 
 
-def render_eval_markdown(report: EvalReport) -> str:
-    """Render docs/eval-results.md from an EvalReport."""
+def render_eval_markdown(
+    report: EvalReport,
+    *,
+    comparisons: list[EvalReport] | None = None,
+) -> str:
+    """Render docs/eval-results.md from an EvalReport (and optional comparison reports)."""
     acc = (report.raw_correct / report.total_pages * 100.0) if report.total_pages else 0.0
     lines: list[str] = [
         "# Tracking Reader Evaluation Results",
@@ -228,21 +292,24 @@ def render_eval_markdown(report: EvalReport) -> str:
         f"- **Model:** `{report.model}`",
         f"- **Prompt version:** `{report.prompt_version}` (verbatim definitions from `data/README.md`, zero leaked examples from `labels.csv`)",
         f"- **Probability source:** `{report.probability_source}`",
-        f"- **Confidence gate threshold (Def B rules):** `{report.threshold:.2f}` *(error-cost policy prior, not empirically tuned on `n = {report.total_pages}` with only 2 `UNKNOWN`s)*",
+        f"- **Confidence gate threshold (Def B rules):** `{report.threshold:.2f}` *(set from an assumed error-cost ratio, not tuned on `n = {report.total_pages}`; see Score Separation)*",
         f"- **Raw accuracy:** **{report.raw_correct} / {report.total_pages}** ({acc:.1f}%)",
         "",
         "> **Honest evaluation disclosure:** I had inspected all 20 tracking pages before writing `v1`; `v1` uses only the four state definitions from `data/README.md` word for word.",
         "",
         "## Per-Page Results",
         "",
-        "| file | carrier | expected | predicted | probability | ✓/✗ | latency_ms | cost_usd |",
-        "| --- | --- | --- | --- | ---: | :---: | ---: | ---: |",
+        "`probability` = top-class score; `P(skip)` = P(DELIVERED)+P(RETURNING), the score the skip gate uses.",
+        "",
+        "| file | carrier | expected | predicted | probability | P(skip) | ✓/✗ | latency_ms | cost_usd |",
+        "| --- | --- | --- | --- | ---: | ---: | :---: | ---: | ---: |",
     ]
     for r in report.rows:
         mark = "✓" if r.correct_raw else "✗"
         prob_str = f"{r.probability:.4f}" if r.probability is not None else "n/a"
+        skip_str = f"{r.skip_probability:.4f}" if r.skip_probability is not None else "n/a"
         lines.append(
-            f"| `{r.file}` | {r.carrier} | `{r.expected.value}` | `{r.predicted.value}` | {prob_str} | {mark} | {r.latency_ms:.1f} | {r.cost_usd:.6f} |"
+            f"| `{r.file}` | {r.carrier} | `{r.expected.value}` | `{r.predicted.value}` | {prob_str} | {skip_str} | {mark} | {r.latency_ms:.1f} | {r.cost_usd:.6f} |"
         )
 
     lines.extend(
@@ -287,16 +354,39 @@ def render_eval_markdown(report: EvalReport) -> str:
     for r in report.cheap_zero_cost:
         lines.append(f"  - `{r.file}` ({r.carrier}): expected `{r.expected.value}`, raw `{r.predicted.value}`, effective `{r.effective_def_b.value}` (`p={r.probability}`)")
 
+    lines.extend(
+        [
+            "",
+            "## Score Separation (threshold-free)",
+            "",
+            "For each gate decision: the highest-scoring page that must *not* pass, and how many pages that should pass "
+            "score above it. If every should-pass page scores above it, some cut-off acts on all of them with zero errors; "
+            "if not, no threshold can fix the model, only a better model or input can. On `n = "
+            f"{report.total_pages}` this is a diagnostic, not a calibration.",
+            "",
+            "| decision | score | highest page that must not pass | its score | should-pass pages above it |",
+            "| --- | --- | --- | ---: | ---: |",
+        ]
+    )
+    for sep in report.separation:
+        worst = f"`{sep.worst_file}` (`{sep.worst_expected}`)" if sep.worst_file else "none"
+        lines.append(
+            f"| {sep.decision} | `{sep.score}` | {worst} | {sep.worst_score:.4f} | {sep.passable} / {sep.must_pass} |"
+        )
+
     lines.extend(["", "## Def B Confidence-Threshold Sweep", ""])
     if report.probability_source == "self-reported":
         lines.append(
-            "*Note: `probability_source = self-reported` (no native calibrated probabilities), so this threshold sweep is not meaningful.*"
+            "*Note: `probability_source = self-reported` (no native class probabilities), so this threshold sweep is not meaningful.*"
         )
     else:
         lines.extend(
             [
                 "Evaluated strictly under **Def B rules** (the 20 pages carry no A/B definition; Def A has no fixture pages). "
-                "`0.90` is an error-cost policy prior, not tuned on `n = 20`.",
+                "The threshold comes from error costs, not from this sweep: skip only when `P(skip) ≥ C_miss / (C_miss + C_draft)` "
+                "(≈ `0.91` if a missed claim costs ~10× an unneeded draft). The auto-open decision has its own cost ratio "
+                "(`C_false_open / (C_false_open + C_draft)`); one shared `0.90` default keeps it simple. Calibrating the scores "
+                "per carrier against clerk decisions during the `dry_run` weeks comes before trusting any cut-off.",
                 "",
                 "| threshold | raw_correct | effective_match | expensive_suppressions | false_auto_opens | downgrades | verified_IN_TRANSIT_true |",
                 "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -307,6 +397,13 @@ def render_eval_markdown(report: EvalReport) -> str:
                 f"| {s.threshold:.2f} | {s.raw_correct} | {s.effective_block_correct} | {s.expensive_suppressions} | {s.false_auto_opens} | {s.downgrades} | {s.verified_in_transit_true} |"
             )
 
+    cost_note = (
+        "*A local model has zero marginal API cost; this is not Mailstep's production run rate, "
+        "which requires an EU-residency + ZDR contract (see `docs/design.md`).*"
+        if report.total_cost_usd == 0.0
+        else "*Billed per-call API cost from this evaluation run (OpenRouter → Google AI Studio); "
+        "production requires a direct EU-residency + ZDR contract (see `docs/design.md`).*"
+    )
     lines.extend(
         [
             "",
@@ -316,8 +413,54 @@ def render_eval_markdown(report: EvalReport) -> str:
             f"- **Median latency:** {report.median_latency_ms:.1f} ms",
             f"- **Total eval cost ({report.total_pages} pages):** ${report.total_cost_usd:.6f}",
             f"- **Mean cost per page:** ${report.mean_cost_per_page_usd:.6f}",
-            f"- **Projected monthly cost ({MONTHLY_CANDIDATES_PER_DAY}/day × {DAYS_PER_MONTH} days = {MONTHLY_CANDIDATES_PER_DAY * DAYS_PER_MONTH} pages):** ${report.projected_monthly_cost_usd:.4f}",
+            f"- **Projected monthly API cost for this model ({MONTHLY_CANDIDATES_PER_DAY}/day × {DAYS_PER_MONTH} days = {MONTHLY_CANDIDATES_PER_DAY * DAYS_PER_MONTH} pages):** ${report.projected_monthly_cost_usd:.4f}",
             "",
+            cost_note,
         ]
     )
+
+    if comparisons:
+        all_reports = [report, *comparisons]
+        lines.extend(
+            [
+                "",
+                f"## Model Comparison (`{report.prompt_version}`)",
+                "",
+                f"All models evaluated offline against the same verbatim `{report.prompt_version}` prompt and `threshold = {report.threshold:.2f}`.",
+                "",
+                "| model | raw | missed claims | skip separation (ceil) | auto-open separation (ceil) | verified `IN_TRANSIT` | mean latency | cost (20p / 1500/mo) |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for rep in all_reports:
+            sep_by_dec = {s.decision: s for s in rep.separation}
+            skip_sep = sep_by_dec.get("skip claim")
+            open_sep = sep_by_dec.get("auto-open (Def B)")
+            skip_cell = (
+                f"{skip_sep.passable}/{skip_sep.must_pass} ({skip_sep.worst_score:.4f})"
+                if skip_sep
+                else "n/a"
+            )
+            open_cell = (
+                f"{open_sep.passable}/{open_sep.must_pass} ({open_sep.worst_score:.4f})"
+                if open_sep
+                else "n/a"
+            )
+            ver_true = sum(
+                1
+                for r in rep.rows
+                if r.verified_in_transit and r.expected == TrackingState.IN_TRANSIT
+            )
+            total_it = sum(1 for r in rep.rows if r.expected == TrackingState.IN_TRANSIT)
+            cost_cell = (
+                "$0 (local)"
+                if rep.total_cost_usd == 0.0
+                else f"${rep.total_cost_usd:.4f} / ${rep.projected_monthly_cost_usd:.4f}"
+            )
+            lines.append(
+                f"| `{rep.model}` | {rep.raw_correct}/{rep.total_pages} | {len(rep.expensive_suppressions)} | "
+                f"{skip_cell} | {open_cell} | {ver_true}/{total_it} | {rep.mean_latency_ms:.1f} ms | {cost_cell} |"
+            )
+
+    lines.append("")
     return "\n".join(lines)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import time
 import urllib.error
 import urllib.request
@@ -23,6 +24,7 @@ from claims.models import (
 DEFAULT_MODEL = "gemini-decision-2"
 DEFAULT_SYSTEMONE_MODEL = "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit"
 DEFAULT_SYSTEMONE_BASE_URL = "http://127.0.0.1:10000"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 MAX_TRANSIENT_RETRIES = 2
 
@@ -37,7 +39,7 @@ MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
 class PromptSpec:
     """Versioned classification prompt specification."""
 
-    version: Literal["v1", "v2"]
+    version: Literal["v1"]
     instructions: str
     criteria: dict[str, str]
 
@@ -233,11 +235,12 @@ class SystemOneAdapter:
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         max_retries: int = MAX_TRANSIENT_RETRIES,
         api_key: str | None = None,
+        path: str = "/v1/systemone",
     ) -> None:
         self.prompt = prompt
         self.model = model
         self.prompt_sha256 = prompt.sha256
-        self.endpoint = base_url.rstrip("/") + "/v1/systemone"
+        self.endpoint = base_url.rstrip("/") + path
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.api_key = api_key
@@ -264,7 +267,16 @@ class SystemOneAdapter:
         usage = body.get("usage") or {}
         input_tokens = int(usage.get("input_tokens", 0) or 0)
         output_tokens = int(usage.get("output_tokens", 0) or 0)
-        cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
+        reported_cost = usage.get("cost")  # OpenRouter reports the billed cost per call
+        if (
+            isinstance(reported_cost, (int, float))
+            and not isinstance(reported_cost, bool)
+            and math.isfinite(reported_cost)
+            and reported_cost >= 0
+        ):
+            cost_usd = float(reported_cost)
+        else:
+            cost_usd = estimate_cost_usd(self.model, input_tokens, output_tokens)
 
         return Prediction(
             raw_state=raw_state,

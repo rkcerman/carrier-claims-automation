@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "prompt_version": "v1",
+  "prompt_sha256": "d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e",
+  "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+  "created_at": "2026-12-19T14:45:49.954037+00:00",
+  "entries": {
+    "d4c7ec9fcbbf7fe59b3d0e4cabd95c9e356aeeafef8ba25f021ec16e51e78c04:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100101.html",
+      "cleaned_html_sha256": "d4c7ec9fcbbf7fe59b3d0e4cabd95c9e356aeeafef8ba25f021ec16e51e78c04",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0093,
+        "IN_TRANSIT": 0.7578,
+        "RETURNING": 0.2048,
+        "UNKNOWN": 0.0281
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 535,
+      "output_tokens": 0,
+      "latency_ms": 2605.89,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:02.045900+00:00"
+    },
+    "84ce0cbbb15202321ce61c867900ec58b12c74d459f69fef574866c29a6e9431:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100105.html",
+      "cleaned_html_sha256": "84ce0cbbb15202321ce61c867900ec58b12c74d459f69fef574866c29a6e9431",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9769,
+        "IN_TRANSIT": 0.0162,
+        "RETURNING": 0.0019,
+        "UNKNOWN": 0.005
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 541,
+      "output_tokens": 0,
+      "latency_ms": 2563.69,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:04.618879+00:00"
+    },
+    "5e2f8178dfd33985eb0f5eba84c8da1d5eeaeb2e6fd4b5a097c4042818754589:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100115.html",
+      "cleaned_html_sha256": "5e2f8178dfd33985eb0f5eba84c8da1d5eeaeb2e6fd4b5a097c4042818754589",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.96,
+        "IN_TRANSIT": 0.0286,
+        "RETURNING": 0.0019,
+        "UNKNOWN": 0.0095
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 554,
+      "output_tokens": 0,
+      "latency_ms": 2717.79,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:07.338248+00:00"
+    },
+    "938c24f8956b17678dab7bbe5d8700eb693a3cf73bfcd4d245171bd9d4839bf9:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100118.html",
+      "cleaned_html_sha256": "938c24f8956b17678dab7bbe5d8700eb693a3cf73bfcd4d245171bd9d4839bf9",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0153,
+        "IN_TRANSIT": 0.7802,
+        "RETURNING": 0.1113,
+        "UNKNOWN": 0.0932
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 545,
+      "output_tokens": 0,
+      "latency_ms": 2691.74,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:10.034328+00:00"
+    },
+    "0ac45aee2c0f9aef842dc0aa80163d4742f12cd5fa381e462e30bf4f5aecb7d4:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100123.html",
+      "cleaned_html_sha256": "0ac45aee2c0f9aef842dc0aa80163d4742f12cd5fa381e462e30bf4f5aecb7d4",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0089,
+        "IN_TRANSIT": 0.7213,
+        "RETURNING": 0.2337,
+        "UNKNOWN": 0.0361
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 547,
+      "output_tokens": 0,
+      "latency_ms": 2781.13,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:12.818930+00:00"
+    },
+    "5cd1c16e22b3053ea8fdb775369939491ed13f91de304204f3993a1055a485b2:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "KV2026100190.html",
+      "cleaned_html_sha256": "5cd1c16e22b3053ea8fdb775369939491ed13f91de304204f3993a1055a485b2",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.002,
+        "IN_TRANSIT": 0.0026,
+        "RETURNING": 0.9921,
+        "UNKNOWN": 0.0033
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 538,
+      "output_tokens": 0,
+      "latency_ms": 2521.24,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:15.343843+00:00"
+    },
+    "4eedd964741e67a27af0e3c7c3720ed0b2484864c6582cb5e497c1f0cd1348ff:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "PN55100116.html",
+      "cleaned_html_sha256": "4eedd964741e67a27af0e3c7c3720ed0b2484864c6582cb5e497c1f0cd1348ff",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.2131,
+        "IN_TRANSIT": 0.3693,
+        "RETURNING": 0.0543,
+        "UNKNOWN": 0.3633
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 544,
+      "output_tokens": 0,
+      "latency_ms": 2446.63,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:17.794051+00:00"
+    },
+    "2c82d8fe732bddef36401fa82c9ce7671dfbab950f5395ed20406680e6700ff2:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "PN55100114.html",
+      "cleaned_html_sha256": "2c82d8fe732bddef36401fa82c9ce7671dfbab950f5395ed20406680e6700ff2",
+      "raw_state": "UNKNOWN",
+      "probabilities": {
+        "DELIVERED": 0.119,
+        "IN_TRANSIT": 0.2693,
+        "RETURNING": 0.0249,
+        "UNKNOWN": 0.5868
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 466,
+      "output_tokens": 0,
+      "latency_ms": 2280.47,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:20.078513+00:00"
+    },
+    "3e6bf6cd590b48195a62ff29c21f0d92182693b971bc48a23fa8f0f36c58c088:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "PN55100191.html",
+      "cleaned_html_sha256": "3e6bf6cd590b48195a62ff29c21f0d92182693b971bc48a23fa8f0f36c58c088",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9824,
+        "IN_TRANSIT": 0.0121,
+        "RETURNING": 0.0019,
+        "UNKNOWN": 0.0037
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 547,
+      "output_tokens": 0,
+      "latency_ms": 2618.97,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:22.699092+00:00"
+    },
+    "85202194cd610d63b8d568fb6970b7eca8b1b87f5d54019e53ad6ca6052364f6:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "PN55100192.html",
+      "cleaned_html_sha256": "85202194cd610d63b8d568fb6970b7eca8b1b87f5d54019e53ad6ca6052364f6",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.0021,
+        "IN_TRANSIT": 0.0023,
+        "RETURNING": 0.9894,
+        "UNKNOWN": 0.0062
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 560,
+      "output_tokens": 0,
+      "latency_ms": 2615.61,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:25.318752+00:00"
+    },
+    "e5f6b7cf2e9475bb034d86b6db9cd9d5e07d12f139053fe0f07bf73f593333cc:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "PN55100193.html",
+      "cleaned_html_sha256": "e5f6b7cf2e9475bb034d86b6db9cd9d5e07d12f139053fe0f07bf73f593333cc",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.905,
+        "IN_TRANSIT": 0.0675,
+        "RETURNING": 0.003,
+        "UNKNOWN": 0.0245
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 531,
+      "output_tokens": 0,
+      "latency_ms": 2515.7,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:27.838558+00:00"
+    },
+    "aa4b88a75cb7eec4f1c72c5bc0d29dfa73137c9396cf245373ab71f2b8c2c307:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "EX7710113.html",
+      "cleaned_html_sha256": "aa4b88a75cb7eec4f1c72c5bc0d29dfa73137c9396cf245373ab71f2b8c2c307",
+      "raw_state": "UNKNOWN",
+      "probabilities": {
+        "DELIVERED": 0.0132,
+        "IN_TRANSIT": 0.0083,
+        "RETURNING": 0.0108,
+        "UNKNOWN": 0.9677
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 422,
+      "output_tokens": 0,
+      "latency_ms": 2144.41,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:29.984823+00:00"
+    },
+    "f619bd1f5c9b2168ce5648bc7be8da51c40a73c8256d514ac18e605e01bc26aa:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "EX7710117.html",
+      "cleaned_html_sha256": "f619bd1f5c9b2168ce5648bc7be8da51c40a73c8256d514ac18e605e01bc26aa",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9799,
+        "IN_TRANSIT": 0.0131,
+        "RETURNING": 0.0017,
+        "UNKNOWN": 0.0053
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 418,
+      "output_tokens": 0,
+      "latency_ms": 2151.99,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:32.139735+00:00"
+    },
+    "2ffa2ad66ab6669f0f3d8f24d7ee85790dce975fdc4fe6cd2c2b03f7c32d3f15:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "EX7710194.html",
+      "cleaned_html_sha256": "2ffa2ad66ab6669f0f3d8f24d7ee85790dce975fdc4fe6cd2c2b03f7c32d3f15",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0046,
+        "IN_TRANSIT": 0.9823,
+        "RETURNING": 0.0078,
+        "UNKNOWN": 0.0053
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 420,
+      "output_tokens": 0,
+      "latency_ms": 2158.15,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:34.300759+00:00"
+    },
+    "e572a3f1829b540d7b0855dc889412588530260b9e118f3c136e6120ab05e329:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "EX7710195.html",
+      "cleaned_html_sha256": "e572a3f1829b540d7b0855dc889412588530260b9e118f3c136e6120ab05e329",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.0018,
+        "IN_TRANSIT": 0.0021,
+        "RETURNING": 0.9931,
+        "UNKNOWN": 0.0029
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 426,
+      "output_tokens": 0,
+      "latency_ms": 2090.15,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:36.399012+00:00"
+    },
+    "30fd66b0b4d595ed9e27f511481b49419e119639e68c7113fa0b7055688c76a4:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "EX7710196.html",
+      "cleaned_html_sha256": "30fd66b0b4d595ed9e27f511481b49419e119639e68c7113fa0b7055688c76a4",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.2,
+        "IN_TRANSIT": 0.6575,
+        "RETURNING": 0.0386,
+        "UNKNOWN": 0.104
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 406,
+      "output_tokens": 0,
+      "latency_ms": 2095.75,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:38.496474+00:00"
+    },
+    "10440cf69b7c5e9cc4b5408bc53fc581ecb0474338b329ae1792f8bd7ad8f955:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "DT9100112.html",
+      "cleaned_html_sha256": "10440cf69b7c5e9cc4b5408bc53fc581ecb0474338b329ae1792f8bd7ad8f955",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.0138,
+        "IN_TRANSIT": 0.0119,
+        "RETURNING": 0.9343,
+        "UNKNOWN": 0.04
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 615,
+      "output_tokens": 0,
+      "latency_ms": 2855.48,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:41.354940+00:00"
+    },
+    "ddfb7fbb3adc7c8a0539d5ce14125bac6580a24947b0b9c35a446d5a7737e07b:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "DT9100124.html",
+      "cleaned_html_sha256": "ddfb7fbb3adc7c8a0539d5ce14125bac6580a24947b0b9c35a446d5a7737e07b",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.012,
+        "IN_TRANSIT": 0.0089,
+        "RETURNING": 0.9463,
+        "UNKNOWN": 0.0328
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 615,
+      "output_tokens": 0,
+      "latency_ms": 2883.13,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:44.239505+00:00"
+    },
+    "2e29e9c2354e25122e357d5efc1e3d9b8c8fa59c991c9fdab01f19b1ad0866b1:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "DT9100197.html",
+      "cleaned_html_sha256": "2e29e9c2354e25122e357d5efc1e3d9b8c8fa59c991c9fdab01f19b1ad0866b1",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.0355,
+        "IN_TRANSIT": 0.0195,
+        "RETURNING": 0.8509,
+        "UNKNOWN": 0.0941
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 614,
+      "output_tokens": 0,
+      "latency_ms": 2831.01,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:47.073947+00:00"
+    },
+    "7dd1d5eefe74c40de6a63a635588380d67637a30f627f58070a8ea1bb7f3f991:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit": {
+      "file": "DT9100198.html",
+      "cleaned_html_sha256": "7dd1d5eefe74c40de6a63a635588380d67637a30f627f58070a8ea1bb7f3f991",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.004,
+        "IN_TRANSIT": 0.0039,
+        "RETURNING": 0.9822,
+        "UNKNOWN": 0.0098
+      },
+      "probability_source": "native",
+      "model": "NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit",
+      "input_tokens": 615,
+      "output_tokens": 0,
+      "latency_ms": 2877.08,
+      "cost_usd": 0.0,
+      "created_at": "2026-12-19T14:45:49.953818+00:00"
+    }
+  }
+}

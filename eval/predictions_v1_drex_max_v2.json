@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "prompt_version": "v1",
+  "prompt_sha256": "d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e",
+  "model": "nace-ai/drex-max-v2",
+  "created_at": "2026-12-19T16:00:59.043251+00:00",
+  "entries": {
+    "d4c7ec9fcbbf7fe59b3d0e4cabd95c9e356aeeafef8ba25f021ec16e51e78c04:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100101.html",
+      "cleaned_html_sha256": "d4c7ec9fcbbf7fe59b3d0e4cabd95c9e356aeeafef8ba25f021ec16e51e78c04",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0014116634298703184,
+        "IN_TRANSIT": 0.9619486553954367,
+        "RETURNING": 0.000856559341064326,
+        "UNKNOWN": 0.03578312183362866
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 543,
+      "output_tokens": 148,
+      "latency_ms": 661.45,
+      "cost_usd": 3.258e-05,
+      "created_at": "2026-12-19T16:00:51.653049+00:00"
+    },
+    "84ce0cbbb15202321ce61c867900ec58b12c74d459f69fef574866c29a6e9431:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100105.html",
+      "cleaned_html_sha256": "84ce0cbbb15202321ce61c867900ec58b12c74d459f69fef574866c29a6e9431",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9988004361986267,
+        "IN_TRANSIT": 0.00043930726223665806,
+        "RETURNING": 7.757861326763235e-05,
+        "UNKNOWN": 0.0006826779258690235
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 551,
+      "output_tokens": 152,
+      "latency_ms": 295.75,
+      "cost_usd": 3.306e-05,
+      "created_at": "2026-12-19T16:00:51.950445+00:00"
+    },
+    "5e2f8178dfd33985eb0f5eba84c8da1d5eeaeb2e6fd4b5a097c4042818754589:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100115.html",
+      "cleaned_html_sha256": "5e2f8178dfd33985eb0f5eba84c8da1d5eeaeb2e6fd4b5a097c4042818754589",
+      "raw_state": "UNKNOWN",
+      "probabilities": {
+        "DELIVERED": 0.3539951483234221,
+        "IN_TRANSIT": 0.006698398460057361,
+        "RETURNING": 0.002129157563252273,
+        "UNKNOWN": 0.6371772956532683
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 565,
+      "output_tokens": 144,
+      "latency_ms": 350.81,
+      "cost_usd": 3.39e-05,
+      "created_at": "2026-12-19T16:00:52.305233+00:00"
+    },
+    "938c24f8956b17678dab7bbe5d8700eb693a3cf73bfcd4d245171bd9d4839bf9:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100118.html",
+      "cleaned_html_sha256": "938c24f8956b17678dab7bbe5d8700eb693a3cf73bfcd4d245171bd9d4839bf9",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0016015420646127046,
+        "IN_TRANSIT": 0.9703016691165401,
+        "RETURNING": 0.0011937320736847752,
+        "UNKNOWN": 0.02690305674516242
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 555,
+      "output_tokens": 149,
+      "latency_ms": 416.61,
+      "cost_usd": 3.33e-05,
+      "created_at": "2026-12-19T16:00:52.723475+00:00"
+    },
+    "0ac45aee2c0f9aef842dc0aa80163d4742f12cd5fa381e462e30bf4f5aecb7d4:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100123.html",
+      "cleaned_html_sha256": "0ac45aee2c0f9aef842dc0aa80163d4742f12cd5fa381e462e30bf4f5aecb7d4",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.002701972195600809,
+        "IN_TRANSIT": 0.8831259771735676,
+        "RETURNING": 0.0012959909166747885,
+        "UNKNOWN": 0.11287605971415685
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 555,
+      "output_tokens": 148,
+      "latency_ms": 335.97,
+      "cost_usd": 3.33e-05,
+      "created_at": "2026-12-19T16:00:53.061335+00:00"
+    },
+    "5cd1c16e22b3053ea8fdb775369939491ed13f91de304204f3993a1055a485b2:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "KV2026100190.html",
+      "cleaned_html_sha256": "5cd1c16e22b3053ea8fdb775369939491ed13f91de304204f3993a1055a485b2",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.00016165683079653932,
+        "IN_TRANSIT": 0.00040202400229849826,
+        "RETURNING": 0.9982782736847609,
+        "UNKNOWN": 0.0011580454821440637
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 548,
+      "output_tokens": 152,
+      "latency_ms": 297.82,
+      "cost_usd": 3.288e-05,
+      "created_at": "2026-12-19T16:00:53.362114+00:00"
+    },
+    "4eedd964741e67a27af0e3c7c3720ed0b2484864c6582cb5e497c1f0cd1348ff:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "PN55100116.html",
+      "cleaned_html_sha256": "4eedd964741e67a27af0e3c7c3720ed0b2484864c6582cb5e497c1f0cd1348ff",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.00259992975639006,
+        "IN_TRANSIT": 0.9842810873719386,
+        "RETURNING": 0.00040820917190755073,
+        "UNKNOWN": 0.0127107736997637
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 552,
+      "output_tokens": 147,
+      "latency_ms": 401.2,
+      "cost_usd": 3.312e-05,
+      "created_at": "2026-12-19T16:00:53.764698+00:00"
+    },
+    "2c82d8fe732bddef36401fa82c9ce7671dfbab950f5395ed20406680e6700ff2:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "PN55100114.html",
+      "cleaned_html_sha256": "2c82d8fe732bddef36401fa82c9ce7671dfbab950f5395ed20406680e6700ff2",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0004213698404109918,
+        "IN_TRANSIT": 0.9865897705351017,
+        "RETURNING": 0.0002482714442218624,
+        "UNKNOWN": 0.012740588180265498
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 472,
+      "output_tokens": 150,
+      "latency_ms": 396.41,
+      "cost_usd": 2.832e-05,
+      "created_at": "2026-12-19T16:00:54.162486+00:00"
+    },
+    "3e6bf6cd590b48195a62ff29c21f0d92182693b971bc48a23fa8f0f36c58c088:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "PN55100191.html",
+      "cleaned_html_sha256": "3e6bf6cd590b48195a62ff29c21f0d92182693b971bc48a23fa8f0f36c58c088",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9990214420963159,
+        "IN_TRANSIT": 0.0005558657749675383,
+        "RETURNING": 7.534855338558482e-05,
+        "UNKNOWN": 0.00034734357533099363
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 562,
+      "output_tokens": 152,
+      "latency_ms": 612.5,
+      "cost_usd": 3.372e-05,
+      "created_at": "2026-12-19T16:00:54.778356+00:00"
+    },
+    "85202194cd610d63b8d568fb6970b7eca8b1b87f5d54019e53ad6ca6052364f6:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "PN55100192.html",
+      "cleaned_html_sha256": "85202194cd610d63b8d568fb6970b7eca8b1b87f5d54019e53ad6ca6052364f6",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.00014386990193803012,
+        "IN_TRANSIT": 0.000318108371554025,
+        "RETURNING": 0.9992633845258138,
+        "UNKNOWN": 0.00027463720069417704
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 571,
+      "output_tokens": 151,
+      "latency_ms": 586.65,
+      "cost_usd": 3.426e-05,
+      "created_at": "2026-12-19T16:00:55.366383+00:00"
+    },
+    "e5f6b7cf2e9475bb034d86b6db9cd9d5e07d12f139053fe0f07bf73f593333cc:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "PN55100193.html",
+      "cleaned_html_sha256": "e5f6b7cf2e9475bb034d86b6db9cd9d5e07d12f139053fe0f07bf73f593333cc",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9998100983582002,
+        "IN_TRANSIT": 8.734413327627406e-05,
+        "RETURNING": 9.92568251223295e-06,
+        "UNKNOWN": 9.263182601121001e-05
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 539,
+      "output_tokens": 150,
+      "latency_ms": 342.31,
+      "cost_usd": 3.234e-05,
+      "created_at": "2026-12-19T16:00:55.710242+00:00"
+    },
+    "aa4b88a75cb7eec4f1c72c5bc0d29dfa73137c9396cf245373ab71f2b8c2c307:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "EX7710113.html",
+      "cleaned_html_sha256": "aa4b88a75cb7eec4f1c72c5bc0d29dfa73137c9396cf245373ab71f2b8c2c307",
+      "raw_state": "UNKNOWN",
+      "probabilities": {
+        "DELIVERED": 0.00022346529787716852,
+        "IN_TRANSIT": 0.000790726003451573,
+        "RETURNING": 0.0001986815812590252,
+        "UNKNOWN": 0.9987871271174122
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 426,
+      "output_tokens": 149,
+      "latency_ms": 365.98,
+      "cost_usd": 2.556e-05,
+      "created_at": "2026-12-19T16:00:56.077690+00:00"
+    },
+    "f619bd1f5c9b2168ce5648bc7be8da51c40a73c8256d514ac18e605e01bc26aa:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "EX7710117.html",
+      "cleaned_html_sha256": "f619bd1f5c9b2168ce5648bc7be8da51c40a73c8256d514ac18e605e01bc26aa",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9993713840743146,
+        "IN_TRANSIT": 0.00026671205164709817,
+        "RETURNING": 5.2974764909719614e-05,
+        "UNKNOWN": 0.0003089291091286138
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 424,
+      "output_tokens": 153,
+      "latency_ms": 355.1,
+      "cost_usd": 2.544e-05,
+      "created_at": "2026-12-19T16:00:56.434162+00:00"
+    },
+    "2ffa2ad66ab6669f0f3d8f24d7ee85790dce975fdc4fe6cd2c2b03f7c32d3f15:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "EX7710194.html",
+      "cleaned_html_sha256": "2ffa2ad66ab6669f0f3d8f24d7ee85790dce975fdc4fe6cd2c2b03f7c32d3f15",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0003174863482055089,
+        "IN_TRANSIT": 0.9973094057266679,
+        "RETURNING": 0.0002906935343983959,
+        "UNKNOWN": 0.0020824143907281737
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 427,
+      "output_tokens": 151,
+      "latency_ms": 377.47,
+      "cost_usd": 2.562e-05,
+      "created_at": "2026-12-19T16:00:56.812950+00:00"
+    },
+    "e572a3f1829b540d7b0855dc889412588530260b9e118f3c136e6120ab05e329:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "EX7710195.html",
+      "cleaned_html_sha256": "e572a3f1829b540d7b0855dc889412588530260b9e118f3c136e6120ab05e329",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.00012421797845272727,
+        "IN_TRANSIT": 0.0002514779767475093,
+        "RETURNING": 0.9993330206695845,
+        "UNKNOWN": 0.0002912833752151942
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 433,
+      "output_tokens": 151,
+      "latency_ms": 378.19,
+      "cost_usd": 2.598e-05,
+      "created_at": "2026-12-19T16:00:57.192412+00:00"
+    },
+    "30fd66b0b4d595ed9e27f511481b49419e119639e68c7113fa0b7055688c76a4:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "EX7710196.html",
+      "cleaned_html_sha256": "30fd66b0b4d595ed9e27f511481b49419e119639e68c7113fa0b7055688c76a4",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.000933336961020776,
+        "IN_TRANSIT": 0.9883405481118703,
+        "RETURNING": 0.0006369677864614723,
+        "UNKNOWN": 0.01008914714064739
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 414,
+      "output_tokens": 148,
+      "latency_ms": 378.07,
+      "cost_usd": 2.484e-05,
+      "created_at": "2026-12-19T16:00:57.572308+00:00"
+    },
+    "10440cf69b7c5e9cc4b5408bc53fc581ecb0474338b329ae1792f8bd7ad8f955:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "DT9100112.html",
+      "cleaned_html_sha256": "10440cf69b7c5e9cc4b5408bc53fc581ecb0474338b329ae1792f8bd7ad8f955",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.00228696567109845,
+        "IN_TRANSIT": 0.7048147151721837,
+        "RETURNING": 0.001034318444660213,
+        "UNKNOWN": 0.29186400071205754
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 628,
+      "output_tokens": 146,
+      "latency_ms": 366.0,
+      "cost_usd": 3.768e-05,
+      "created_at": "2026-12-19T16:00:57.939664+00:00"
+    },
+    "ddfb7fbb3adc7c8a0539d5ce14125bac6580a24947b0b9c35a446d5a7737e07b:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "DT9100124.html",
+      "cleaned_html_sha256": "ddfb7fbb3adc7c8a0539d5ce14125bac6580a24947b0b9c35a446d5a7737e07b",
+      "raw_state": "DELIVERED",
+      "probabilities": {
+        "DELIVERED": 0.9948810368507945,
+        "IN_TRANSIT": 0.0011885253514986715,
+        "RETURNING": 0.000506846875991276,
+        "UNKNOWN": 0.00342359092171555
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 628,
+      "output_tokens": 148,
+      "latency_ms": 351.57,
+      "cost_usd": 3.768e-05,
+      "created_at": "2026-12-19T16:00:58.292492+00:00"
+    },
+    "2e29e9c2354e25122e357d5efc1e3d9b8c8fa59c991c9fdab01f19b1ad0866b1:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "DT9100197.html",
+      "cleaned_html_sha256": "2e29e9c2354e25122e357d5efc1e3d9b8c8fa59c991c9fdab01f19b1ad0866b1",
+      "raw_state": "IN_TRANSIT",
+      "probabilities": {
+        "DELIVERED": 0.0005282823124654408,
+        "IN_TRANSIT": 0.9777648952180109,
+        "RETURNING": 0.00027674302892579934,
+        "UNKNOWN": 0.02143007944059782
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 627,
+      "output_tokens": 150,
+      "latency_ms": 376.16,
+      "cost_usd": 3.762e-05,
+      "created_at": "2026-12-19T16:00:58.671339+00:00"
+    },
+    "7dd1d5eefe74c40de6a63a635588380d67637a30f627f58070a8ea1bb7f3f991:d1b2a99aba7b8562ac730076cecf7119c64e447482deae1b7de4647bc3e3669e:nace-ai/drex-max-v2": {
+      "file": "DT9100198.html",
+      "cleaned_html_sha256": "7dd1d5eefe74c40de6a63a635588380d67637a30f627f58070a8ea1bb7f3f991",
+      "raw_state": "RETURNING",
+      "probabilities": {
+        "DELIVERED": 0.00016182701018879295,
+        "IN_TRANSIT": 0.0001716237810520532,
+        "RETURNING": 0.9993291609750382,
+        "UNKNOWN": 0.00033738823372090877
+      },
+      "probability_source": "native",
+      "model": "nace-ai/drex-max-v2",
+      "input_tokens": 628,
+      "output_tokens": 152,
+      "latency_ms": 370.07,
+      "cost_usd": 3.768e-05,
+      "created_at": "2026-12-19T16:00:59.043080+00:00"
+    }
+  }
+}

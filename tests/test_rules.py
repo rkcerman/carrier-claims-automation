@@ -170,6 +170,37 @@ def test_confidence_gate_threshold_behavior() -> None:
     assert math.isfinite(0.90)
 
 
+def test_confidence_gate_sums_skip_states() -> None:
+    # Split between DELIVERED and RETURNING is still a confident skip; reports the larger.
+    pred = _pred(TrackingState.DELIVERED, {"DELIVERED": 0.50, "RETURNING": 0.45, "IN_TRANSIT": 0.05})
+    assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.DELIVERED, False, False)
+    pred = _pred(TrackingState.RETURNING, {"DELIVERED": 0.30, "RETURNING": 0.65, "UNKNOWN": 0.05})
+    assert apply_confidence_gate(pred, "A", 0.90) == (TrackingState.RETURNING, False, False)
+
+
+def test_confidence_gate_checks_skip_sum_before_top_class() -> None:
+    # Top class IN_TRANSIT, but P(skip) = 0.52 >= 0.50 -> skip wins at a low threshold.
+    pred = _pred(TrackingState.IN_TRANSIT, {"DELIVERED": 0.26, "RETURNING": 0.26, "IN_TRANSIT": 0.48})
+    assert apply_confidence_gate(pred, "B", 0.50) == (TrackingState.DELIVERED, False, False)
+
+
+def test_confidence_gate_def_a_in_transit_uses_its_own_probability() -> None:
+    pred = _pred(TrackingState.IN_TRANSIT, {"IN_TRANSIT": 0.92, "DELIVERED": 0.08})
+    assert apply_confidence_gate(pred, "A", 0.90) == (TrackingState.IN_TRANSIT, False, False)
+    pred = _pred(TrackingState.IN_TRANSIT, {"IN_TRANSIT": 0.85, "DELIVERED": 0.15})
+    assert apply_confidence_gate(pred, "A", 0.90) == (TrackingState.UNKNOWN, True, False)
+
+
+def test_confidence_gate_rejects_distribution_summing_above_one() -> None:
+    pred = _pred(TrackingState.DELIVERED, {"DELIVERED": 0.95, "RETURNING": 0.95})
+    assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.UNKNOWN, True, False)
+
+
+def test_confidence_gate_invalid_secondary_class_fails_closed() -> None:
+    pred = _pred(TrackingState.DELIVERED, {"DELIVERED": 0.97, "RETURNING": float("nan")})
+    assert apply_confidence_gate(pred, "B", 0.90) == (TrackingState.UNKNOWN, True, False)
+
+
 def test_target_status_for_rollout_modes() -> None:
     assert target_status_for(Action.SKIP, "B", VerificationStatus.NOT_NEEDED, RolloutMode.AUTO) is None
     assert target_status_for(Action.CREATE, "B", VerificationStatus.VERIFIED, RolloutMode.DRY_RUN) is None
