@@ -14,6 +14,13 @@ Príkaz pri prvom spustení nainštaluje závislosti z `uv.lock` (jediný krok, 
 
 ## Ako systém funguje
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/decision-tree-ai-dark.png">
+  <img alt="Rozhodovací strom: osem kontrol od deduplikácie po reportéra; každá vetva končí SKIP, NEEDS_REVIEW alebo CREATE" src="docs/decision-tree-ai-light.png" width="700">
+</picture>
+
+✨ = jediný krok, kde môže vstúpiť AI (čítanie trackingovej stránky, keď retrack API nemá stav). Zdroj diagramu: [docs/decision-tree.mmd](docs/decision-tree.mmd).
+
 Automatizácia beží raz denne o 07:30 pražského času. Pevné biznis pravidlá rieši klasický kód a AI model sa zapája výhradne na čítanie webových stránok dopravcov.
 
 **1. Načítanie a vyčistenie podkladov**
@@ -78,15 +85,6 @@ Ranný prehľad reklamácií · 2. 11. 2026 (po behu 07:30, režim: draft)
 - Chýbajúce číslo objednávky v exporte (Hračky Epsilon, PN55100121): 1 záznam
 - Staré koncepty od robota (> 3 dni bez akcie): 0
 ```
-
-### Rozhodovací strom
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/decision-tree-ai-dark.png">
-  <img alt="Rozhodovací strom: osem kontrol od deduplikácie po reportéra; každá vetva končí SKIP, NEEDS_REVIEW alebo CREATE" src="docs/decision-tree-ai-light.png" width="700">
-</picture>
-
-✨ = jediný krok, kde môže vstúpiť AI (čítanie trackingovej stránky, keď retrack API nemá stav). Zdroj diagramu: [docs/decision-tree.mmd](docs/decision-tree.mmd).
 
 *Podrobný návrh architektúry, rizík a nasadenia je v [docs/design.pdf](docs/design.pdf).*
 
