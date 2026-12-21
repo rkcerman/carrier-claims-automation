@@ -287,21 +287,21 @@ def render_eval_markdown(
     """Render docs/eval-results.md from an EvalReport (and optional comparison reports)."""
     acc = (report.raw_correct / report.total_pages * 100.0) if report.total_pages else 0.0
     lines: list[str] = [
-        "# Tracking Reader Evaluation Results",
+        "# Výsledky evaluácie čítačky trackingu",
         "",
         f"- **Model:** `{report.model}`",
-        f"- **Prompt version:** `{report.prompt_version}` (verbatim definitions from `data/README.md`, zero leaked examples from `labels.csv`)",
-        f"- **Probability source:** `{report.probability_source}`",
-        f"- **Confidence gate threshold (Def B rules):** `{report.threshold:.2f}` *(set from an assumed error-cost ratio, not tuned on `n = {report.total_pages}`; see Score Separation)*",
-        f"- **Raw accuracy:** **{report.raw_correct} / {report.total_pages}** ({acc:.1f}%)",
+        f"- **Verzia promptu:** `{report.prompt_version}` (doslovné definície z `data/README.md`, žiadne príklady z `labels.csv`)",
+        f"- **Zdroj pravdepodobností:** `{report.probability_source}`",
+        f"- **Prah istoty (pravidlá Def B):** `{report.threshold:.2f}` *(odvodený z pomeru nákladov chýb, nie naladený na `n = {report.total_pages}`; viď Separácia skóre)*",
+        f"- **Surová presnosť:** **{report.raw_correct} / {report.total_pages}** ({acc:.1f} %)",
         "",
-        "> **Honest evaluation disclosure:** I had inspected all 20 tracking pages before writing `v1`; `v1` uses only the four state definitions from `data/README.md` word for word.",
+        "> **Transparentnosť k evaluácii:** Pred napísaním `v1` som si prezrel všetkých 20 trackingových stránok; `v1` napriek tomu používa výhradne štyri doslovné definície stavov z `data/README.md`.",
         "",
-        "## Per-Page Results",
+        "## Výsledky po stránkach",
         "",
-        "`probability` = top-class score; `P(skip)` = P(DELIVERED)+P(RETURNING), the score the skip gate uses.",
+        "`pravdepodobnosť` = skóre víťaznej triedy; `P(skip)` = P(DELIVERED) + P(RETURNING), skóre pre bránu preskočenia.",
         "",
-        "| file | carrier | expected | predicted | probability | P(skip) | ✓/✗ | latency_ms | cost_usd |",
+        "| súbor | dopravca | očakávaný | predikovaný | pravdepodobnosť | P(skip) | ✓/✗ | latencia (ms) | cena (USD) |",
         "| --- | --- | --- | --- | ---: | ---: | :---: | ---: | ---: |",
     ]
     for r in report.rows:
@@ -315,12 +315,12 @@ def render_eval_markdown(
     lines.extend(
         [
             "",
-            "## Raw 4×4 Confusion Matrix & Post-Gate Downgrades (Def B)",
+            "## Surová 4×4 matica zámen a zníženia po prahovej bráne (Def B)",
             "",
-            "Rows = expected label (`labels.csv`), Columns = raw model prediction. Rightmost column shows post-gate downgrades at threshold "
+            "Riadky = očakávaný stav (`labels.csv`), stĺpce = surová predikcia modelu. Posledný stĺpec zobrazuje zníženia do `UNKNOWN` po bráne pri prahu "
             f"`{report.threshold:.2f}`.",
             "",
-            "| expected \\ predicted | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | post-gate downgrades |",
+            "| očakávaný \\ predikovaný | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | zníženia po bráne |",
             "| --- | ---: | ---: | ---: | ---: | ---: |",
         ]
     )
@@ -334,61 +334,66 @@ def render_eval_markdown(
     lines.extend(
         [
             "",
-            "## Errors Grouped by Operational Impact",
+            "## Chyby podľa prevádzkového dopadu",
             "",
-            f"- **Expensive suppressions** (confident `DELIVERED`/`RETURNING` on `IN_TRANSIT`/`UNKNOWN` → missed claim): **{len(report.expensive_suppressions)}**",
+            f"- **Drahé potlačenia** (isté `DELIVERED`/`RETURNING` pri `IN_TRANSIT`/`UNKNOWN` → zmeškaná reklamácia): **{len(report.expensive_suppressions)}**",
         ]
     )
     for r in report.expensive_suppressions:
-        lines.append(f"  - `{r.file}` ({r.carrier}): expected `{r.expected.value}`, got `{r.predicted.value}` (`p={r.probability}`)")
+        lines.append(f"  - `{r.file}` ({r.carrier}): očakávaný `{r.expected.value}`, predikovaný `{r.predicted.value}` (`p={r.probability}`)")
 
     lines.append(
-        f"- **False auto-opens** (confident wrong `IN_TRANSIT` → verified → `open` in `auto` mode): **{len(report.false_auto_opens)}**"
+        f"- **Falošné automatické otvorenia** (isté nesprávne `IN_TRANSIT` → overené → `open` v režime `auto`): **{len(report.false_auto_opens)}**"
     )
     for r in report.false_auto_opens:
-        lines.append(f"  - `{r.file}` ({r.carrier}): expected `{r.expected.value}`, got `{r.predicted.value}` (`p={r.probability}`)")
+        lines.append(f"  - `{r.file}` ({r.carrier}): očakávaný `{r.expected.value}`, predikovaný `{r.predicted.value}` (`p={r.probability}`)")
 
     lines.append(
-        f"- **Cheap / zero-cost** (extra `UNKNOWN` → harmless draft, `DELIVERED`↔`RETURNING` swap → both skip, or low-confidence downgrade): **{len(report.cheap_zero_cost)}**"
+        f"- **Lacné / bezdopadové** (`UNKNOWN` navyše → neškodný koncept, zámena `DELIVERED`↔`RETURNING` → obe preskočia, alebo zníženie pri nízkej istote): **{len(report.cheap_zero_cost)}**"
     )
     for r in report.cheap_zero_cost:
-        lines.append(f"  - `{r.file}` ({r.carrier}): expected `{r.expected.value}`, raw `{r.predicted.value}`, effective `{r.effective_def_b.value}` (`p={r.probability}`)")
+        lines.append(f"  - `{r.file}` ({r.carrier}): očakávaný `{r.expected.value}`, surový `{r.predicted.value}`, efektívny `{r.effective_def_b.value}` (`p={r.probability}`)")
 
     lines.extend(
         [
             "",
-            "## Score Separation (threshold-free)",
+            "## Separácia skóre (bez prahu)",
             "",
-            "For each gate decision: the highest-scoring page that must *not* pass, and how many pages that should pass "
-            "score above it. If every should-pass page scores above it, some cut-off acts on all of them with zero errors; "
-            "if not, no threshold can fix the model, only a better model or input can. On `n = "
-            f"{report.total_pages}` this is a diagnostic, not a calibration.",
+            "Pre každé rozhodnutie brány: najvyššie skórujúca stránka, ktorá *nesmie* prejsť, a koľko stránok, ktoré prejsť majú, "
+            "skóruje nad ňou. Ak všetky prechádzajúce stránky skórujú vyššie, existuje prah s nulou chýb; "
+            "inak žiaden prah model nezachráni, pomôže len lepší model alebo vstup. Na `n = "
+            f"{report.total_pages}` ide o diagnostiku, nie o kalibráciu.",
             "",
-            "| decision | score | highest page that must not pass | its score | should-pass pages above it |",
+            "| rozhodnutie | skóre | najvyššia stránka, ktorá nesmie prejsť | jej skóre | správne stránky nad ňou |",
             "| --- | --- | --- | ---: | ---: |",
         ]
     )
+    decision_labels = {
+        "skip claim": "preskočiť reklamáciu",
+        "auto-open (Def B)": "auto-otvorenie (Def B)",
+    }
     for sep in report.separation:
-        worst = f"`{sep.worst_file}` (`{sep.worst_expected}`)" if sep.worst_file else "none"
+        worst = f"`{sep.worst_file}` (`{sep.worst_expected}`)" if sep.worst_file else "žiadna"
+        label = decision_labels.get(sep.decision, sep.decision)
         lines.append(
-            f"| {sep.decision} | `{sep.score}` | {worst} | {sep.worst_score:.4f} | {sep.passable} / {sep.must_pass} |"
+            f"| {label} | `{sep.score}` | {worst} | {sep.worst_score:.4f} | {sep.passable} / {sep.must_pass} |"
         )
 
-    lines.extend(["", "## Def B Confidence-Threshold Sweep", ""])
+    lines.extend(["", "## Citlivosť prahu istoty (Def B)", ""])
     if report.probability_source == "self-reported":
         lines.append(
-            "*Note: `probability_source = self-reported` (no native class probabilities), so this threshold sweep is not meaningful.*"
+            "*Poznámka: `probability_source = self-reported` (bez natívnych pravdepodobností tried), takže tento prehľad prahov nie je zmysluplný.*"
         )
     else:
         lines.extend(
             [
-                "Evaluated strictly under **Def B rules** (the 20 pages carry no A/B definition; Def A has no fixture pages). "
-                "The threshold comes from error costs, not from this sweep: skip only when `P(skip) ≥ C_miss / (C_miss + C_draft)` "
-                "(≈ `0.91` if a missed claim costs ~10× an unneeded draft). The auto-open decision has its own cost ratio "
-                "(`C_false_open / (C_false_open + C_draft)`); one shared `0.90` default keeps it simple. Calibrating the scores "
-                "per carrier against clerk decisions during the `dry_run` weeks comes before trusting any cut-off.",
+                "Vyhodnotené striktne podľa **pravidiel Def B** (20 stránok nenesie príznak A/B; Def A nemá testovacie stránky). "
+                "Prah vychádza z pomeru ceny chýb, nie z tejto tabuľky: preskočiť iba pri `P(skip) ≥ C_miss / (C_miss + C_draft)` "
+                "(cca `0,91`, ak zmeškaná reklamácia stojí cca 10× viac než zbytočný koncept). Automatické otvorenie má vlastný pomer nákladov "
+                "(`C_false_open / (C_false_open + C_draft)`); spoločný predvolený prah `0,90` drží konfiguráciu jednoduchú. Kalibrácia skóre "
+                "po dopravcoch proti rozhodnutiam tímu počas `dry_run` predchádza akémukoľvek spoliehaniu sa na prah.",
                 "",
-                "| threshold | raw_correct | effective_match | expensive_suppressions | false_auto_opens | downgrades | verified_IN_TRANSIT_true |",
+                "| prah | správne (surové) | zhoda po bráne | drahé potlačenia | falošné auto-open | zníženia | overené `IN_TRANSIT` |",
                 "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
@@ -398,22 +403,22 @@ def render_eval_markdown(
             )
 
     cost_note = (
-        "*A local model has zero marginal API cost; this is not a production run rate, "
-        "which requires an EU-residency + ZDR contract (see `docs/design.md`).*"
+        "*Lokálny model má nulovú marginálnu cenu API; nejde o produkčnú prevádzkovú sadzbu, "
+        "produkcia vyžaduje priamu zmluvu s EU data residency a ZDR (viď `docs/design.md`).*"
         if report.total_cost_usd == 0.0
-        else "*Billed per-call API cost from this evaluation run (OpenRouter → Google AI Studio); "
-        "production requires a direct EU-residency + ZDR contract (see `docs/design.md`).*"
+        else "*Skutočne účtovaná cena API z tohto evaluačného behu (OpenRouter → Google AI Studio); "
+        "produkcia vyžaduje priamu zmluvu s EU data residency a ZDR (viď `docs/design.md`).*"
     )
     lines.extend(
         [
             "",
-            "## Latency & Cost",
+            "## Latencia a cena",
             "",
-            f"- **Mean latency:** {report.mean_latency_ms:.1f} ms",
-            f"- **Median latency:** {report.median_latency_ms:.1f} ms",
-            f"- **Total eval cost ({report.total_pages} pages):** ${report.total_cost_usd:.6f}",
-            f"- **Mean cost per page:** ${report.mean_cost_per_page_usd:.6f}",
-            f"- **Projected monthly API cost for this model ({MONTHLY_CANDIDATES_PER_DAY}/day × {DAYS_PER_MONTH} days = {MONTHLY_CANDIDATES_PER_DAY * DAYS_PER_MONTH} pages):** ${report.projected_monthly_cost_usd:.4f}",
+            f"- **Priemerná latencia:** {report.mean_latency_ms:.1f} ms",
+            f"- **Mediánová latencia:** {report.median_latency_ms:.1f} ms",
+            f"- **Celková cena evaluácie ({report.total_pages} stránok):** ${report.total_cost_usd:.6f}",
+            f"- **Priemerná cena za stránku:** ${report.mean_cost_per_page_usd:.6f}",
+            f"- **Odhadovaná mesačná cena API ({MONTHLY_CANDIDATES_PER_DAY}/deň × {DAYS_PER_MONTH} dní = {MONTHLY_CANDIDATES_PER_DAY * DAYS_PER_MONTH} stránok):** ${report.projected_monthly_cost_usd:.4f}",
             "",
             cost_note,
         ]
@@ -424,11 +429,11 @@ def render_eval_markdown(
         lines.extend(
             [
                 "",
-                f"## Model Comparison (`{report.prompt_version}`)",
+                f"## Porovnanie modelov (`{report.prompt_version}`)",
                 "",
-                f"All models evaluated offline against the same verbatim `{report.prompt_version}` prompt and `threshold = {report.threshold:.2f}`.",
+                f"Všetky modely vyhodnotené offline na rovnakom doslovnom prompte `{report.prompt_version}` a pri prahu `{report.threshold:.2f}`.",
                 "",
-                "| model | raw | missed claims | skip separation (ceil) | auto-open separation (ceil) | verified `IN_TRANSIT` | mean latency | cost (20p / 1500/mo) |",
+                "| model | surová presnosť | zmeškané reklamácie | separácia skip (strop) | separácia auto-open (strop) | overené `IN_TRANSIT` | priem. latencia | cena (20 str. / 1 500/mes.) |",
                 "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
@@ -453,7 +458,7 @@ def render_eval_markdown(
             )
             total_it = sum(1 for r in rep.rows if r.expected == TrackingState.IN_TRANSIT)
             cost_cell = (
-                "$0 (local)"
+                "$0 (lokálne)"
                 if rep.total_cost_usd == 0.0
                 else f"${rep.total_cost_usd:.4f} / ${rep.projected_monthly_cost_usd:.4f}"
             )

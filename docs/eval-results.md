@@ -1,18 +1,18 @@
-# Tracking Reader Evaluation Results
+# Výsledky evaluácie čítačky trackingu
 
 - **Model:** `google/gemini-decision-2`
-- **Prompt version:** `v1` (verbatim definitions from `data/README.md`, zero leaked examples from `labels.csv`)
-- **Probability source:** `native`
-- **Confidence gate threshold (Def B rules):** `0.90` *(set from an assumed error-cost ratio, not tuned on `n = 20`; see Score Separation)*
-- **Raw accuracy:** **20 / 20** (100.0%)
+- **Verzia promptu:** `v1` (doslovné definície z `data/README.md`, žiadne príklady z `labels.csv`)
+- **Zdroj pravdepodobností:** `native`
+- **Prah istoty (pravidlá Def B):** `0.90` *(odvodený z pomeru nákladov chýb, nie naladený na `n = 20`; viď Separácia skóre)*
+- **Surová presnosť:** **20 / 20** (100.0 %)
 
-> **Honest evaluation disclosure:** I had inspected all 20 tracking pages before writing `v1`; `v1` uses only the four state definitions from `data/README.md` word for word.
+> **Transparentnosť k evaluácii:** Pred napísaním `v1` som si prezrel všetkých 20 trackingových stránok; `v1` napriek tomu používa výhradne štyri doslovné definície stavov z `data/README.md`.
 
-## Per-Page Results
+## Výsledky po stránkach
 
-`probability` = top-class score; `P(skip)` = P(DELIVERED)+P(RETURNING), the score the skip gate uses.
+`pravdepodobnosť` = skóre víťaznej triedy; `P(skip)` = P(DELIVERED) + P(RETURNING), skóre pre bránu preskočenia.
 
-| file | carrier | expected | predicted | probability | P(skip) | ✓/✗ | latency_ms | cost_usd |
+| súbor | dopravca | očakávaný | predikovaný | pravdepodobnosť | P(skip) | ✓/✗ | latencia (ms) | cena (USD) |
 | --- | --- | --- | --- | ---: | ---: | :---: | ---: | ---: |
 | `KV2026100101.html` | Kurýr Vltava | `IN_TRANSIT` | `IN_TRANSIT` | 0.9754 | 0.0064 | ✓ | 335.7 | 0.000053 |
 | `KV2026100105.html` | Kurýr Vltava | `DELIVERED` | `DELIVERED` | 0.9917 | 0.9927 | ✓ | 232.1 | 0.000053 |
@@ -35,37 +35,37 @@
 | `DT9100197.html` | Doručto | `IN_TRANSIT` | `IN_TRANSIT` | 0.9808 | 0.0060 | ✓ | 163.5 | 0.000063 |
 | `DT9100198.html` | Doručto | `RETURNING` | `RETURNING` | 0.9909 | 0.9935 | ✓ | 195.6 | 0.000063 |
 
-## Raw 4×4 Confusion Matrix & Post-Gate Downgrades (Def B)
+## Surová 4×4 matica zámen a zníženia po prahovej bráne (Def B)
 
-Rows = expected label (`labels.csv`), Columns = raw model prediction. Rightmost column shows post-gate downgrades at threshold `0.90`.
+Riadky = očakávaný stav (`labels.csv`), stĺpce = surová predikcia modelu. Posledný stĺpec zobrazuje zníženia do `UNKNOWN` po bráne pri prahu `0.90`.
 
-| expected \ predicted | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | post-gate downgrades |
+| očakávaný \ predikovaný | DELIVERED | IN_TRANSIT | RETURNING | UNKNOWN | zníženia po bráne |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `DELIVERED` | 5 | 0 | 0 | 0 | 0 |
 | `IN_TRANSIT` | 0 | 9 | 0 | 0 | 0 |
 | `RETURNING` | 0 | 0 | 4 | 0 | 0 |
 | `UNKNOWN` | 0 | 0 | 0 | 2 | 0 |
 
-## Errors Grouped by Operational Impact
+## Chyby podľa prevádzkového dopadu
 
-- **Expensive suppressions** (confident `DELIVERED`/`RETURNING` on `IN_TRANSIT`/`UNKNOWN` → missed claim): **0**
-- **False auto-opens** (confident wrong `IN_TRANSIT` → verified → `open` in `auto` mode): **0**
-- **Cheap / zero-cost** (extra `UNKNOWN` → harmless draft, `DELIVERED`↔`RETURNING` swap → both skip, or low-confidence downgrade): **0**
+- **Drahé potlačenia** (isté `DELIVERED`/`RETURNING` pri `IN_TRANSIT`/`UNKNOWN` → zmeškaná reklamácia): **0**
+- **Falošné automatické otvorenia** (isté nesprávne `IN_TRANSIT` → overené → `open` v režime `auto`): **0**
+- **Lacné / bezdopadové** (`UNKNOWN` navyše → neškodný koncept, zámena `DELIVERED`↔`RETURNING` → obe preskočia, alebo zníženie pri nízkej istote): **0**
 
-## Score Separation (threshold-free)
+## Separácia skóre (bez prahu)
 
-For each gate decision: the highest-scoring page that must *not* pass, and how many pages that should pass score above it. If every should-pass page scores above it, some cut-off acts on all of them with zero errors; if not, no threshold can fix the model, only a better model or input can. On `n = 20` this is a diagnostic, not a calibration.
+Pre každé rozhodnutie brány: najvyššie skórujúca stránka, ktorá *nesmie* prejsť, a koľko stránok, ktoré prejsť majú, skóruje nad ňou. Ak všetky prechádzajúce stránky skórujú vyššie, existuje prah s nulou chýb; inak žiaden prah model nezachráni, pomôže len lepší model alebo vstup. Na `n = 20` ide o diagnostiku, nie o kalibráciu.
 
-| decision | score | highest page that must not pass | its score | should-pass pages above it |
+| rozhodnutie | skóre | najvyššia stránka, ktorá nesmie prejsť | jej skóre | správne stránky nad ňou |
 | --- | --- | --- | ---: | ---: |
-| skip claim | `P(DELIVERED)+P(RETURNING)` | `KV2026100115.html` (`UNKNOWN`) | 0.2625 | 9 / 9 |
-| auto-open (Def B) | `P(IN_TRANSIT)` | `KV2026100115.html` (`UNKNOWN`) | 0.0127 | 9 / 9 |
+| preskočiť reklamáciu | `P(DELIVERED)+P(RETURNING)` | `KV2026100115.html` (`UNKNOWN`) | 0.2625 | 9 / 9 |
+| auto-otvorenie (Def B) | `P(IN_TRANSIT)` | `KV2026100115.html` (`UNKNOWN`) | 0.0127 | 9 / 9 |
 
-## Def B Confidence-Threshold Sweep
+## Citlivosť prahu istoty (Def B)
 
-Evaluated strictly under **Def B rules** (the 20 pages carry no A/B definition; Def A has no fixture pages). The threshold comes from error costs, not from this sweep: skip only when `P(skip) ≥ C_miss / (C_miss + C_draft)` (≈ `0.91` if a missed claim costs ~10× an unneeded draft). The auto-open decision has its own cost ratio (`C_false_open / (C_false_open + C_draft)`); one shared `0.90` default keeps it simple. Calibrating the scores per carrier against clerk decisions during the `dry_run` weeks comes before trusting any cut-off.
+Vyhodnotené striktne podľa **pravidiel Def B** (20 stránok nenesie príznak A/B; Def A nemá testovacie stránky). Prah vychádza z pomeru ceny chýb, nie z tejto tabuľky: preskočiť iba pri `P(skip) ≥ C_miss / (C_miss + C_draft)` (cca `0,91`, ak zmeškaná reklamácia stojí cca 10× viac než zbytočný koncept). Automatické otvorenie má vlastný pomer nákladov (`C_false_open / (C_false_open + C_draft)`); spoločný predvolený prah `0,90` drží konfiguráciu jednoduchú. Kalibrácia skóre po dopravcoch proti rozhodnutiam tímu počas `dry_run` predchádza akémukoľvek spoliehaniu sa na prah.
 
-| threshold | raw_correct | effective_match | expensive_suppressions | false_auto_opens | downgrades | verified_IN_TRANSIT_true |
+| prah | správne (surové) | zhoda po bráne | drahé potlačenia | falošné auto-open | zníženia | overené `IN_TRANSIT` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0.50 | 20 | 20 | 0 | 0 | 0 | 9 |
 | 0.70 | 20 | 20 | 0 | 0 | 0 | 9 |
@@ -73,22 +73,22 @@ Evaluated strictly under **Def B rules** (the 20 pages carry no A/B definition; 
 | 0.90 | 20 | 20 | 0 | 0 | 0 | 9 |
 | 0.95 | 20 | 19 | 0 | 0 | 1 | 9 |
 
-## Latency & Cost
+## Latencia a cena
 
-- **Mean latency:** 251.8 ms
-- **Median latency:** 232.3 ms
-- **Total eval cost (20 pages):** $0.001016
-- **Mean cost per page:** $0.000051
-- **Projected monthly API cost for this model (50/day × 30 days = 1500 pages):** $0.0762
+- **Priemerná latencia:** 251.8 ms
+- **Mediánová latencia:** 232.3 ms
+- **Celková cena evaluácie (20 stránok):** $0.001016
+- **Priemerná cena za stránku:** $0.000051
+- **Odhadovaná mesačná cena API (50/deň × 30 dní = 1500 stránok):** $0.0762
 
-*Billed per-call API cost from this evaluation run (OpenRouter → Google AI Studio); production requires a direct EU-residency + ZDR contract (see `docs/design.md`).*
+*Skutočne účtovaná cena API z tohto evaluačného behu (OpenRouter → Google AI Studio); produkcia vyžaduje priamu zmluvu s EU data residency a ZDR (viď `docs/design.md`).*
 
-## Model Comparison (`v1`)
+## Porovnanie modelov (`v1`)
 
-All models evaluated offline against the same verbatim `v1` prompt and `threshold = 0.90`.
+Všetky modely vyhodnotené offline na rovnakom doslovnom prompte `v1` a pri prahu `0.90`.
 
-| model | raw | missed claims | skip separation (ceil) | auto-open separation (ceil) | verified `IN_TRANSIT` | mean latency | cost (20p / 1500/mo) |
+| model | surová presnosť | zmeškané reklamácie | separácia skip (strop) | separácia auto-open (strop) | overené `IN_TRANSIT` | priem. latencia | cena (20 str. / 1 500/mes.) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `google/gemini-decision-2` | 20/20 | 0 | 9/9 (0.2625) | 9/9 (0.0127) | 9/9 | 251.8 ms | $0.0010 / $0.0762 |
 | `nace-ai/drex-max-v2` | 20/20 | 0 | 9/9 (0.3561) | 9/9 (0.0067) | 7/9 | 400.8 ms | $0.0006 / $0.0479 |
-| `NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit` | 15/20 | 2 | 7/9 (0.9619) | 7/9 (0.0675) | 1/9 | 2522.3 ms | $0 (local) |
+| `NVIDIA-Nemotron-3.5-Decision-8B-MLX-8bit` | 15/20 | 2 | 7/9 (0.9619) | 7/9 (0.0675) | 1/9 | 2522.3 ms | $0 (lokálne) |

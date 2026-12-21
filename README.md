@@ -166,7 +166,7 @@ uv run python -m claims eval --live --provider openrouter --model google/gemini-
 
 ## Otvorené otázky pred produkciou
 
-*(Rovnaký zoznam v angličtine je v [docs/questions.md](docs/questions.md).)*
+*(Rovnaký zoznam je aj samostatne v [docs/questions.md](docs/questions.md).)*
 
 ### Pre reklamačné oddelenie
 

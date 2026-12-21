@@ -83,12 +83,12 @@ def test_offline_eval_metrics_per_page_table_and_sweep(tmp_path: Path) -> None:
     assert [s.threshold for s in report.sweep] == [0.50, 0.70, 0.85, 0.90, 0.95]
 
     md = render_eval_markdown(report)
-    assert "## Per-Page Results" in md
+    assert "## Výsledky po stránkach" in md
     assert "KV2026100101.html" in md
     assert "DT9100112.html" in md
-    assert "error-cost ratio" in md
-    assert "Raw 4×4 Confusion Matrix" in md
-    assert "## Score Separation" in md
+    assert "pomeru nákladov" in md
+    assert "4×4 matica zámen" in md
+    assert "## Separácia skóre" in md
     assert [s.decision for s in report.separation] == ["skip claim", "auto-open (Def B)"]
     for sep in report.separation:
         assert 0 <= sep.passable <= sep.must_pass
@@ -110,7 +110,7 @@ def test_self_reported_probabilities_mark_sweep_not_meaningful(tmp_path: Path) -
     adapter = CachedPredictionsAdapter(cache_path, prompt_sha256=prompt.sha256, model=model)
     report = evaluate_predictions(labels, pages, adapter, prompt_version="v1")
     md = render_eval_markdown(report)
-    assert "not meaningful" in md
+    assert "nie je zmysluplný" in md
 
 
 def test_render_eval_markdown_includes_model_comparison(tmp_path: Path) -> None:
@@ -118,7 +118,7 @@ def test_render_eval_markdown_includes_model_comparison(tmp_path: Path) -> None:
     adapter = CachedPredictionsAdapter(cache_path, prompt_sha256=prompt.sha256, model=model)
     report = evaluate_predictions(labels, pages, adapter, prompt_version="v1")
     md = render_eval_markdown(report, comparisons=[report])
-    assert "## Model Comparison (`v1`)" in md
+    assert "## Porovnanie modelov (`v1`)" in md
     assert md.count(f"| `{model}` |") == 2
 
 
