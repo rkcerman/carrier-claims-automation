@@ -1,6 +1,6 @@
-# Automatizácia denných reklamácií u dopravcov — Case Study (AI Automation Engineer)
+# Automatizácia denných reklamácií u dopravcov
 
-Automatizované denné zakladanie reklamácií u dopravcov pre zaseknuté zásielky v Mailshipe. Proces končí striktne založením reklamácie — následná komunikácia a riešenie ostávajú na ľuďoch.
+Automatizované denné zakladanie reklamácií u dopravcov pre zaseknuté zásielky v Mailshipe. Proces končí striktne založením reklamácie. Následná komunikácia a riešenie ostávajú na ľuďoch.
 
 ## Rýchle overenie
 
@@ -10,7 +10,7 @@ Funguje v ľubovoľnom termináli (bash, zsh, PowerShell, cmd). Prvá inštalác
 uv sync --frozen
 ```
 
-Reprodukovateľné offline overenie (bez siete, bez API kľúča a bez bežiaceho modelu — beží nad uloženou cache `eval/predictions_v1.json`; kľúč sa číta iba s prepínačom `--live`):
+Reprodukovateľné offline overenie bez siete, API kľúča aj bežiaceho modelu. Beží nad uloženou cache `eval/predictions_v1.json` a kľúč sa číta iba s prepínačom `--live`:
 
 ```bash
 uv run --frozen --offline pytest
@@ -37,7 +37,7 @@ Pre každú objednávku klasický kód (bez AI) overí štyri otázky:
 - Neexistuje už k nej reklamácia (vrátane konceptu) alebo vrátenie vo WMS?
 - Vieme určiť správneho reportéra z matice alebo z histórie klienta?
 
-Ak objednávke chýba číslo alebo reportér, systém ju neodhaduje — pošle ju na ručnú kontrolu.
+Ak objednávke chýba číslo alebo reportér, systém ju neodhaduje, ale pošle ju na ručnú kontrolu.
 
 **3. Overenie skutočného stavu u dopravcu *(jediné miesto, kde vstupuje AI)***
 
@@ -51,9 +51,9 @@ Zmeškať oprávnenú reklamáciu je oveľa drahšie než vytvoriť jeden zbyto�
 
 Každá objednávka tak dostane jedno z troch rozhodnutí s jasným dôvodom:
 
-- `CREATE` — založiť reklamáciu,
-- `SKIP` — reklamáciu nezakladať,
-- `NEEDS_REVIEW` — odovzdať do denného prehľadu na kontrolu tímom.
+- `CREATE`: založiť reklamáciu,
+- `SKIP`: reklamáciu nezakladať,
+- `NEEDS_REVIEW`: odovzdať do denného prehľadu na kontrolu tímom.
 
 **5. Postupné a bezpečné nasadenie**
 
@@ -63,7 +63,7 @@ Samotná komunikácia s dopravcom aj klientom ostáva plne na ľuďoch.
 
 ### Kde a prečo používame AI
 
-Pevné pravidlá (dátumy, vylúčené dopravy, existujúce reklamácie či reportér) rieši klasický kód — je lacnejší, stopercentne predvídateľný a ľahko testovateľný.
+Pevné pravidlá (dátumy, vylúčené dopravy, existujúce reklamácie či reportér) rieši klasický kód. Je lacnejší, stopercentne predvídateľný a ľahko testovateľný.
 
 AI vstupuje iba pri čítaní trackingových stránok dopravcov. Každý dopravca má inú šablónu, jazyk aj grafiku a stránky sa časom menia, takže ručne písané parsery vyžadujú neustálu údržbu.
 
@@ -71,11 +71,11 @@ Namiesto klasického chatového LLM používame **rozhodovací model** (odporú�
 
 - vyberá striktne zo 4 definovaných stavov bez halucinovania voľného textu,
 - vracia priamo pravdepodobnosť pre každú možnosť, vďaka čomu vieme nastaviť bezpečnostný prah 90 %,
-- je rýchly (~250 ms) a lacný (~$0,08 mesačne pri 1 500 stránkach).
+- je rýchly (cca 250 ms) a lacný (cca $0,08 mesačne pri 1 500 stránkach).
 
 ### Čo vidí reklamačný tím po rannom behu
 
-Tím nedostáva žiadny nový dashboard. Koncepty reklamácií (`CREATE`) vznikajú priamo v Mailshipe s krátkou poznámkou (*Def B · 18 dní · IN_TRANSIT 0,98 · odkaz*), takže ich pracovník za pár sekúnd potvrdí alebo zmaže. Prípady na kontrolu prídu hneď po dobehnutí úlohy o 07:30 v jednej krátkej rannej správe (Teams / e-mail) rozdelenej podľa akcie — na dodaných dátach by vyzerala takto:
+Tím nedostáva žiadny nový dashboard. Koncepty reklamácií (`CREATE`) vznikajú priamo v Mailshipe s krátkou poznámkou (*Def B · 18 dní · IN_TRANSIT 0,98 · odkaz*), takže ich pracovník za pár sekúnd potvrdí alebo zmaže. Prípady na kontrolu prídu hneď po dobehnutí úlohy o 07:30 v jednej krátkej rannej správe (Teams / e-mail) rozdelenej podľa akcie. Na dodaných dátach by vyzerala takto:
 
 ```text
 Ranný prehľad reklamácií · 2. 11. 2026 (po behu 07:30, režim: draft)
@@ -114,15 +114,15 @@ Overené v `tests/test_engine.py` proti `data/tracking/labels.csv` a potvrdené 
 
 | Výsledok | Počet | Poznámka |
 | --- | ---: | --- |
-| `CREATE` (Def A, unverified) | **4** | `120001`, `120006`, `120007`, `120008` — vždy iba `draft` |
+| `CREATE` (Def A, unverified) | **4** | `120001`, `120006`, `120007`, `120008` (vždy iba `draft`) |
 | `CREATE` (Def B, verified) | **6** | `120101`, `120112`, `120114`, `120116`, `120118`, `120123` *(viď poznámku nižšie)* |
-| `CREATE` (Def B, unverified) | **4** | `120110`, `120111`, `120113`, `120115` — chýbajúci/nejasný tracking, iba `draft` |
+| `CREATE` (Def B, unverified) | **4** | `120110`, `120111`, `120113`, `120115` (chýbajúci/nejasný tracking, iba `draft`) |
 | `NEEDS_REVIEW` | **3** | `orderId 63e494e9` (chýba číslo), `120005` a `120122` (chýba reportér) |
 | `SKIP` | **15** | vylúčená doprava, nedosiahnuté okno, existujúca reklamácia/vrátenie, `DELIVERED` |
 | Deduplikovaný riadok | **1** | presný duplikát riadku #21 pre `MS-2026-120101` |
 | **Spolu** | **33** | **32 unikátnych rozhodnutí + 1 deduplikovaný riadok** |
 
-*Mimo režimu `auto` vznikne nanajvýš `draft` — predvolený `dry_run` nezapisuje nič; `auto` ostáva vypnutý až do zodpovedania otázky č. 1 nižšie práve kvôli `120116` (v boxe), `120118` (neúspešný pokus) a `120123` (na rozvoze) — viď `docs/design.md`.*
+*Mimo režimu `auto` vznikne nanajvýš `draft` a predvolený `dry_run` nezapisuje nič. Režim `auto` ostáva vypnutý až do zodpovedania otázky č. 1 nižšie, práve kvôli `120116` (v boxe), `120118` (neúspešný pokus) a `120123` (na rozvoze). Viď `docs/design.md`.*
 
 ### Súhrn evaluácie čítačky trackingu ([docs/eval-results.md](docs/eval-results.md))
 
@@ -136,18 +136,18 @@ Hlavné zistenia:
 
 - **Doručto SVG funguje bez screenshotov:** oba silnejšie textové modely prečítali 4/4 inline `<svg>` časových osí aj pascu so susedom (`KV2026100115`) čisto z doslovného promptu `v1`. Lokálny 8B model (`15/20`) na to v jednom priechode nestačil, no overil zameniteľnosť `TrackingClassifier`.
 - **Čistá separácia na prahu `0,90`:** pri Gemini má najrizikovejšia reklamovateľná stránka `P(skip) = 0,2625`, kým všetky preskočiteľné stránky sú `≥ 0,9147` a všetkých `9/9` `IN_TRANSIT` má istotu `≥ 0,9603`.
-- **Ostávame pri doslovnom `v1`:** testovaný `v2` (s vetou o osobnom prevzatí) rozbil `DT9100124` (`DELIVERED → UNKNOWN`), lebo Doručto neuvádza meno preberajúceho — preto sme ho zahodili a nevkladali pravidlá zo vzorky.
+- **Ostávame pri doslovnom `v1`:** testovaný `v2` (s vetou o osobnom prevzatí) rozbil `DT9100124` (`DELIVERED → UNKNOWN`), lebo Doručto neuvádza meno preberajúceho, preto sme ho zahodili a nevkladali pravidlá zo vzorky.
 - **Kalibrácia a DPA:** `20/20` na `n = 20` je diagnostika, nie štatistický dôkaz; prahy treba nakalibrovať po dopravcoch počas `dry_run` a v produkcii použiť priamu zmluvu s EU data residency a ZDR (`docs/design.pdf`).
 
 ## Prečo Python namiesto TypeScriptu
 
-Hlavný dôvod je pragmatický: Python ovládam najlepšie a potrebujem rozumieť každému riadku kódu, ktorý píšem a obhajujem. Pri časovom rámci 4–5 hodín zároveň Python + `uv` dal čistý a rýchly stack na YAML pravidlá (`pyyaml`), čistenie HTML5 (`beautifulsoup4`), pražské kalendárne dni (`ZoneInfo("Europe/Prague")`), evaluáciu a `pytest`. Čítačka trackingu sedí za minimálnym protokolom `TrackingClassifier`, takže model či runtime možno vymeniť bez zásahu do pravidiel.
+Hlavný dôvod je pragmatický: Python ovládam najlepšie a potrebujem rozumieť každému riadku kódu, ktorý píšem a obhajujem. Pri časovom rámci 4–5 hodín zároveň Python + `uv` dal čistý a rýchly stack na YAML pravidlá (`pyyaml`), čistenie HTML (`beautifulsoup4`), pražské kalendárne dni (`ZoneInfo("Europe/Prague")`), evaluáciu a `pytest`. Čítačka trackingu sedí za minimálnym protokolom `TrackingClassifier`, takže model či runtime možno vymeniť bez zásahu do pravidiel.
 
 ## Nejasnosti, predpoklady a zámerné zjednodušenia
 
 - **Neaktuálny stav v Mailshipe (`tracking_delivered`):** Objednávky `MS-2026-120105`, `120117` a `120124` sú v `orders.json` stále `carrier_picked_up`, hoci dopravca potvrdzuje `DELIVERED`. Engine ich preskočí a do stavov v Mailshipe nezasahuje.
 - **Def A + `IN_TRANSIT`:** Smeruje do `NEEDS_REVIEW` (`stale_status_picked_up`), nie do `SKIP`, aby zásielka prevzatá dopravcom neostala navždy neviditeľná pre Definíciu B.
-- **Existujúce reklamácie:** Doslovné pravidlo zo zadania — akýkoľvek záznam v `complaints.json` (`draft`/`open`/`closed`) objednávku preskočí; uzavretú reklamáciu z iného dôvodu otvárame v `docs/questions.md`.
+- **Existujúce reklamácie:** Doslovné pravidlo zo zadania: akýkoľvek záznam v `complaints.json` (`draft`/`open`/`closed`) objednávku preskočí; uzavretú reklamáciu z iného dôvodu otvárame v `docs/questions.md`.
 - **Prah istoty `0,90`:** Odvodený z pomeru ceny chýb (`P(DELIVERED) + P(RETURNING) ≥ C_miss / (C_miss + C_draft)`, cca `0,91` pri 10:1), nie naladený na `n = 20`. Kalibrácia natívnych skóre patrí do fázy `dry_run`.
 - **Transparentnosť k evaluácii:** Pred napísaním `v1` som si prezrel všetkých 20 HTML stránok; prompt `v1` napriek tomu používa výhradne štyri doslovné definície z `data/README.md` bez príkladov z `labels.csv`.
 - **Prehrávanie dát a prísne loadery:** `claims run` používa fixný čas behu zo zadania (`2026-11-02 07:30 Europe/Prague`) a loadery pri chybe schémy padajú nahlas.
@@ -158,7 +158,7 @@ Hlavný dôvod je pragmatický: Python ovládam najlepšie a potrebujem rozumie�
 - **Vybavovanie reklamácie po jej založení** (e-maily, komunikácia s dopravcom, zmena stavu objednávky v Mailshipe).
 - **Ladenie 2-dňových a 14-dňových okien.**
 - **Čisto JS tracking stránky:** v produkcii najprv priamo dátový endpoint dopravcu, headless prehliadač až ako posledná možnosť (dnes takéto stránky bezpečne padajú do `UNKNOWN`).
-- **Detekcia zmeny tracking stránok:** pre každého dopravcu by sme ukladali štrukturálny odtlačok vyčistenej stránky (značky a triedy bez textu). Nový odtlačok spolu s poklesom istoty modelu alebo nárastom `UNKNOWN` spustí upozornenie a opätovnú evaluáciu na novej vzorke stránok daného dopravcu — model zmenu prežije, ale tím sa o nej dozvie.
+- **Detekcia zmeny tracking stránok:** pre každého dopravcu by sme ukladali štrukturálny odtlačok vyčistenej stránky (značky a triedy bez textu). Nový odtlačok spolu s poklesom istoty modelu alebo nárastom `UNKNOWN` spustí upozornenie a opätovnú evaluáciu na novej vzorke stránok daného dopravcu. Model zmenu prežije, ale tím sa o nej dozvie.
 
 ## Živé pregenerovanie predikcií (voliteľné)
 
