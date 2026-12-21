@@ -133,7 +133,7 @@ Hlavné zistenia:
 
 ## Prečo Python namiesto TypeScriptu
 
-Hlavný dôvod je pragmatický: Python ovládam najlepšie a potrebujem rozumieť každému riadku kódu, ktorý píšem a obhajujem. Pri časovom rámci 4–5 hodín zároveň Python + `uv` dal čistý a rýchly stack na YAML pravidlá (`pyyaml`), čistenie HTML (`beautifulsoup4`), pražské kalendárne dni (`ZoneInfo("Europe/Prague")`), evaluáciu a `pytest`. Čítačka trackingu sedí za minimálnym protokolom `TrackingClassifier`, takže model či runtime možno vymeniť bez zásahu do pravidiel.
+Preferovaný je TypeScript, lebo v ňom beží Mailship. Python som zvolil, lebo ho ovládam najlepšie a každý riadok kódu musím vedieť obhájiť. Pre Mailship to neznamená nový jazyk v jeho kóde: automatizácia je samostatná denná úloha, ktorá s Mailshipom komunikuje iba cez API, takže môže bežať ako vlastný kontajner. Ak by ju tím chcel mať v TypeScripte, jadro logiky (pravidlá, engine, čistenie HTML) má okolo 800 riadkov a testovacie dáta aj očakávané výsledky sa dajú prevziať 1:1, takže prepis je otázka dní, nie týždňov.
 
 ## Nejasnosti, predpoklady a zámerné zjednodušenia
 
