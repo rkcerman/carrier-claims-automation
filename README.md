@@ -86,7 +86,7 @@ Ranný prehľad reklamácií · 2. 11. 2026 (po behu 07:30, režim: draft)
   <img alt="Rozhodovací strom: osem kontrol od deduplikácie po reportéra; každá vetva končí SKIP, NEEDS_REVIEW alebo CREATE" src="docs/decision-tree-light.png" width="700">
 </picture>
 
-Zdroj diagramu: [docs/decision-tree.mmd](docs/decision-tree.mmd).
+✨ = jediný krok, kde môže vstúpiť AI (čítanie trackingovej stránky, keď retrack API nemá stav). Zdroj diagramu: [docs/decision-tree.mmd](docs/decision-tree.mmd).
 
 *Podrobný návrh architektúry, rizík a nasadenia je v [docs/design.pdf](docs/design.pdf).*
 
