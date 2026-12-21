@@ -1,9 +1,10 @@
-"""CLI entry point: python -m claims run|eval."""
+"""CLI entry point: python -m claims verify|run|eval."""
 
 from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -355,9 +356,29 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify(args: argparse.Namespace) -> int:
+    """Offline end-to-end check in one command: tests, then run, then eval."""
+    steps = [
+        ("pytest", lambda: subprocess.call([sys.executable, "-m", "pytest"])),
+        ("claims run", lambda: main(["run"])),
+        ("claims eval", lambda: main(["eval"])),
+    ]
+    for name, step in steps:
+        print(f"\n=== {name} ===", flush=True)
+        code = step()
+        if code != 0:
+            print(f"\n{name} failed (exit {code})")
+            return code
+    print("\nAll checks passed: tests, run and eval.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="claims", description="Daily carrier claims automation")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    verify_p = sub.add_parser("verify", help="Run tests, run and eval offline in one go")
+    verify_p.set_defaults(func=_cmd_verify)
 
     run_p = sub.add_parser("run", help="Run the deterministic decision engine on fixtures")
     run_p.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))

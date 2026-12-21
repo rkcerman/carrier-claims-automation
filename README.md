@@ -2,21 +2,15 @@
 
 Automatizované denné zakladanie reklamácií u dopravcov pre zaseknuté zásielky v Mailshipe. Proces končí striktne založením reklamácie. Následná komunikácia a riešenie ostávajú na ľuďoch.
 
-## Rýchle overenie
+## Spustenie jedným príkazom
 
-Funguje v ľubovoľnom termináli (bash, zsh, PowerShell, cmd). Prvá inštalácia závislostí (vyžaduje sieť):
-
-```bash
-uv sync --frozen
-```
-
-Reprodukovateľné offline overenie bez siete, API kľúča aj bežiaceho modelu. Beží nad uloženou cache `eval/predictions_v1.json` a kľúč sa číta iba s prepínačom `--live`:
+Funguje v ľubovoľnom termináli (bash, zsh, PowerShell, cmd), stačí mať nainštalované [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv run --frozen --offline pytest
-uv run --frozen --offline python -m claims run
-uv run --frozen --offline python -m claims eval
+uv run --frozen python -m claims verify
 ```
+
+Príkaz pri prvom spustení nainštaluje závislosti z `uv.lock` (jediný krok, ktorý potrebuje sieť) a potom postupne spustí testy, rozhodovací engine (`claims run`) a evaluáciu čítačky trackingu (`claims eval`). Samotná logika beží bez siete, API kľúča aj bežiaceho modelu, nad uloženou cache `eval/predictions_v1.json`; kľúč sa číta iba s prepínačom `--live`. Jednotlivé kroky sa dajú spustiť aj samostatne: `uv run pytest`, `uv run python -m claims run`, `uv run python -m claims eval`.
 
 ## Ako systém funguje
 
