@@ -1,0 +1,46 @@
+flowchart-elk TD
+    S(["33 riadkov<br/>z orders.json"])
+    K1(["1 · Bez protichodných<br/>duplikátov?"])
+    K2(["2 · Má<br/>orderNumber?"])
+    K3(["3 · Ktorá<br/>definícia?"])
+    K4(["4 · Uplynula lehota?<br/>A: 2 dni · B: 14 dní"])
+    K5(["5 · Schválená<br/>metóda dopravy?"])
+    K6(["6 · Bez reklamácie<br/>(ani konceptu)<br/>a vrátenia?"])
+    K7(["7 · Tracking<br/>u dopravcu"])
+    K8(["8 · Existuje<br/>reportér?"])
+    C["✅ CREATE<br/>not_collected_by_carrier / loss"]
+    M["dry_run: nevytvorí sa nič<br/>draft: vytvorí sa koncept<br/>auto: <i>open</i> <b>iba ak</b> Def B + VERIFIED, inak koncept"]
+
+    S --> K1
+    K1 -- "áno" --> K2
+    K1 -- "nie" --> NR0["NEEDS_REVIEW<br/>conflicting_duplicate"]
+    K2 -- "áno" --> K3
+    K2 -- "nie" --> NR1["NEEDS_REVIEW<br/>missing_order_number"]
+    K3 -- "Def A<br/>waiting_for_carrier" --> K4
+    K3 -- "Def B<br/>carrier_picked_up" --> K4
+    K3 -- "iný stav" --> SK1["SKIP<br/>ineligible_status"]
+    K4 -- "áno" --> K5
+    K4 -- "nie" --> SK2["SKIP<br/>below_min_days"]
+    K4 -- "chýba dátum" --> NR2["NEEDS_REVIEW<br/>missing_status_timestamp"]
+    K5 -- "áno" --> K6
+    K5 -- "nie" --> SK3["SKIP<br/>excluded_shipping_method"]
+    K6 -- "áno" --> K7
+    K6 -- "nie" --> SK4["SKIP<br/>existing_complaint / return"]
+    K7 -- "B IN_TRANSIT · UNKNOWN<br/>· bez stránky" --> K8
+    K7 -- "DELIVERED / RETURNING" --> SK6["SKIP<br/>tracking_delivered / returning"]
+    K7 -- "výpadok API" --> SK5["SKIP<br/>verification_deferred"]
+    K7 -- "A + IN_TRANSIT" --> NR3["NEEDS_REVIEW<br/>stale_status_picked_up"]
+    K8 -- "áno" --> C
+    K8 -- "nie" --> NR4["NEEDS_REVIEW<br/>missing_reporter"]
+    C --> M
+
+    classDef check fill:#1e3a8a,stroke:#1e3a8a,color:#ffffff,font-weight:bold,font-size:20px
+    classDef skip fill:#f3f4f6,stroke:#9ca3af,color:#374151
+    classDef review fill:#fde68a,stroke:#b45309,color:#451a03
+    classDef create fill:#22c55e,stroke:#15803d,color:#052e16,font-weight:bold,font-size:18px
+    classDef mode fill:#dcfce7,stroke:#16a34a,color:#052e16,stroke-dasharray:4 3
+    class S,K1,K2,K3,K4,K5,K6,K7,K8 check
+    class SK1,SK2,SK3,SK4,SK5,SK6 skip
+    class NR0,NR1,NR2,NR3,NR4 review
+    class C create
+    class M mode

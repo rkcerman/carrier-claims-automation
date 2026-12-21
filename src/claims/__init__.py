@@ -1,4 +1,4 @@
-"""Mailstep daily carrier claims automation vertical slice."""
+"""Daily carrier claims automation vertical slice."""
 
 __all__ = ["__version__"]
 __version__ = "0.1.0"

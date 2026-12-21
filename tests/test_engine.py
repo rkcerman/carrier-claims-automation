@@ -1,4 +1,4 @@
-"""Pure engine tests against Mailstep fixtures using a ground-truth dict stub."""
+"""Pure engine tests against case-study fixtures using a ground-truth dict stub."""
 
 from __future__ import annotations
 

@@ -356,7 +356,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="claims", description="Mailstep carrier claims automation")
+    parser = argparse.ArgumentParser(prog="claims", description="Daily carrier claims automation")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_p = sub.add_parser("run", help="Run the deterministic decision engine on fixtures")

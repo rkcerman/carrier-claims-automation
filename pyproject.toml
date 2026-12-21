@@ -1,12 +1,13 @@
 [project]
-name = "mailstep-claims-case-study"
+name = "carrier-claims-automation"
 version = "0.1.0"
-description = "Mailstep AI Automation Engineer case study: daily carrier claim automation vertical slice"
+description = "AI Automation Engineer case study: daily carrier claim automation vertical slice"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.12",
     "google-genai>=1.0",
     "pyyaml>=6.0",
+    "tzdata>=2024.1; sys_platform == 'win32'",
 ]
 
 [dependency-groups]

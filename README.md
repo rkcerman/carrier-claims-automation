@@ -1,54 +1,128 @@
-# Mailstep — Case Study (AI Automation Engineer)
+# Automatizácia denných reklamácií u dopravcov — Case Study (AI Automation Engineer)
 
 Automatizované denné zakladanie reklamácií u dopravcov pre zaseknuté zásielky v Mailshipe. Proces končí striktne založením reklamácie — následná komunikácia a riešenie ostávajú na ľuďoch.
 
-## Rýchle overenie jedným príkazom
+## Rýchle overenie
 
-Prvá inštalácia závislostí (vyžaduje sieť):
+Funguje v ľubovoľnom termináli (bash, zsh, PowerShell, cmd). Prvá inštalácia závislostí (vyžaduje sieť):
 
 ```bash
 uv sync --frozen
 ```
 
-Reprodukovateľné offline overenie (bez API kľúča a bez bežiaceho modelu — beží nad uloženou cache `eval/predictions_v1.json` a porovnávacími cache súbormi):
+Reprodukovateľné offline overenie (bez siete, bez API kľúča a bez bežiaceho modelu — beží nad uloženou cache `eval/predictions_v1.json`; kľúč sa číta iba s prepínačom `--live`):
 
 ```bash
-env -u GEMINI_API_KEY -u GOOGLE_API_KEY -u OPENROUTER_API_KEY bash -c 'uv run --frozen --offline pytest && uv run --frozen --offline python -m claims run && uv run --frozen --offline python -m claims eval'
+uv run --frozen --offline pytest
+uv run --frozen --offline python -m claims run
+uv run --frozen --offline python -m claims eval
 ```
 
-Pre živé pregenerovanie predikcií cez OpenRouter (`POST /v1/decisions`, vyžaduje `OPENROUTER_API_KEY`) alebo lokálny TypeSafe System One server (oMLX / Ollama `POST /v1/systemone`):
+## Ako systém funguje
 
-```bash
-uv run python -m claims eval --live --provider openrouter --model google/gemini-decision-2 --write-cache eval/predictions_v1.json
-uv run python -m claims eval --live --provider systemone --write-cache eval/predictions_v1_nemotron_8b.json
+Automatizácia beží raz denne o 07:30 pražského času. Pevné biznis pravidlá rieši klasický kód a AI model sa zapája výhradne na čítanie webových stránok dopravcov.
+
+**1. Načítanie a vyčistenie podkladov**
+
+Systém načíta aktuálne objednávky, existujúce reklamácie, maticu reportérov, vrátenia z WMS a pravidlá pre obe definície.
+
+Zhodné duplicitné riadky z exportu sa spoja hneď na začiatku, rozporné idú na ručnú kontrolu. Ak vstupný súbor nemá očakávanú štruktúru, beh sa okamžite zastaví, aby nevznikli reklamácie z poškodených dát.
+
+**2. Kontrola pevných pravidiel**
+
+Pre každú objednávku klasický kód (bez AI) overí štyri otázky:
+
+- Je objednávka v sledovanom stave dosť dlho (2 dni pri nevyzdvihnutí, 14 dní pri strate)?
+- Nie je vylúčená spôsobom dopravy?
+- Neexistuje už k nej reklamácia (vrátane konceptu) alebo vrátenie vo WMS?
+- Vieme určiť správneho reportéra z matice alebo z histórie klienta?
+
+Ak objednávke chýba číslo alebo reportér, systém ju neodhaduje — pošle ju na ručnú kontrolu.
+
+**3. Overenie skutočného stavu u dopravcu *(jediné miesto, kde vstupuje AI)***
+
+Stav v Mailshipe často mešká za realitou a zásielka už môže byť dávno doručená.
+
+V produkcii preto systém každého kandidáta overí najprv cez Mailship retrack API (prototyp pracuje s dodanými HTML stránkami). Ak štruktúrovaný stav nie je k dispozícii, očistí trackingovú stránku dopravcu a pošle ju do **rozhodovacieho modelu** (odporúčame **Gemini Decision 2**), ktorý vyhodnotí, či je zásielka doručená, stále v preprave, vracia sa, alebo sa stav nedá určiť.
+
+**4. Bezpečnostná brána a výsledné rozhodnutie**
+
+Zmeškať oprávnenú reklamáciu je oveľa drahšie než vytvoriť jeden zbytočný koncept. Objednávka sa preto preskočí iba vtedy, keď si je model doručením alebo návratom zásielky istý aspoň na 90 %.
+
+Každá objednávka tak dostane jedno z troch rozhodnutí s jasným dôvodom:
+
+- `CREATE` — založiť reklamáciu,
+- `SKIP` — reklamáciu nezakladať,
+- `NEEDS_REVIEW` — odovzdať do denného prehľadu na kontrolu tímom.
+
+**5. Postupné a bezpečné nasadenie**
+
+Režim zápisu riadi jediný prepínač. Na začiatku systém len loguje svoje návrhy bez akéhokoľvek zápisu, neskôr zakladá koncepty na schválenie človekom a až po vyjasnení hraničných prípadov s reklamačným oddelením môže automaticky otvárať jednoznačné reklamácie straty.
+
+Samotná komunikácia s dopravcom aj klientom ostáva plne na ľuďoch.
+
+### Kde a prečo používame AI
+
+Pevné pravidlá (dátumy, vylúčené dopravy, existujúce reklamácie či reportér) rieši klasický kód — je lacnejší, stopercentne predvídateľný a ľahko testovateľný.
+
+AI vstupuje iba pri čítaní trackingových stránok dopravcov. Každý dopravca má inú šablónu, jazyk aj grafiku a stránky sa časom menia, takže ručne písané parsery vyžadujú neustálu údržbu.
+
+Namiesto klasického chatového LLM používame **rozhodovací model** (odporúčame **Gemini Decision 2**):
+
+- vyberá striktne zo 4 definovaných stavov bez halucinovania voľného textu,
+- vracia priamo pravdepodobnosť pre každú možnosť, vďaka čomu vieme nastaviť bezpečnostný prah 90 %,
+- je rýchly (~250 ms) a lacný (~$0,08 mesačne pri 1 500 stránkach).
+
+### Čo vidí reklamačný tím po rannom behu
+
+Tím nedostáva žiadny nový dashboard. Koncepty reklamácií (`CREATE`) vznikajú priamo v Mailshipe s krátkou poznámkou (*Def B · 18 dní · IN_TRANSIT 0,98 · odkaz*), takže ich pracovník za pár sekúnd potvrdí alebo zmaže. Prípady na kontrolu prídu hneď po dobehnutí úlohy o 07:30 v jednej krátkej rannej správe (Teams / e-mail) rozdelenej podľa akcie — na dodaných dátach by vyzerala takto:
+
+```text
+Ranný prehľad reklamácií · 2. 11. 2026 (po behu 07:30, režim: draft)
+- Nové koncepty v Mailshipe na kontrolu: 14 (4× Def A, 10× Def B)
+- Doplniť reportéra pre klienta Nový klient Zeta: 2 objednávky (120005, 120122)
+- Chýbajúce číslo objednávky v exporte (Hračky Epsilon, PN55100121): 1 záznam
+- Staré koncepty od robota (> 3 dni bez akcie): 0
 ```
 
-*(Samotný prepínač `--live` vždy zapisuje do nového súboru s časovou značkou `eval/predictions_live_<ts>.json` a nikdy neprepíše zamrznutú cache. Priamy adaptér pre Google AI Studio `GeminiDecision2Adapter` je implementovaný za rovnakým rozhraním `TrackingClassifier` cez `--provider gemini`.)*
+### Rozhodovací strom
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/decision-tree-dark.png">
+  <img alt="Rozhodovací strom: osem kontrol od deduplikácie po reportéra; každá vetva končí SKIP, NEEDS_REVIEW alebo CREATE" src="docs/decision-tree-light.png" width="700">
+</picture>
+
+Zdroj diagramu: [docs/decision-tree.mmd](docs/decision-tree.mmd).
+
+*Podrobný návrh architektúry, rizík a nasadenia je v [docs/design.pdf](docs/design.pdf).*
 
 ## Štruktúra repozitára
 
-- `data/` — neupravené podklady zo zadania (vrátane `data/README.md`, odkiaľ pochádzajú doslovné definície stavov pre prompt `v1`).
-- `src/claims/` — `models.py`, `loaders.py`, `rules.py`, `cleaner.py`, `classifier.py`, `engine.py`, `evaluate.py`, `cli.py`.
-- `tests/` — jednotkové testy (50 testov): pravidlá, hraničné prípady prahovej brány, deterministický engine nad všetkými 33 riadkami, čistenie HTML/SVG a offline evaluačné metriky.
-- `docs/design.pdf` & `docs/design.md` — **Časť 1: návrh architektúry a bezpečného nasadenia** (2 strany A4, v slovenčine).
-- `docs/questions.md` — otvorené otázky pre reklamačné oddelenie a vývojárov Mailshipu pred produkciou.
-- `eval/predictions_v1.json` — zamrznutá hlavná cache z `google/gemini-decision-2` cez OpenRouter `/v1/decisions` (kľúčovaná trojicou `(sha256(cleaned_html), prompt_sha256, model)`; bez surového HTML a bez HTTP hlavičiek) spolu s porovnávacími `v1` cache súbormi (`eval/predictions_v1_drex_max_v2.json`, `eval/predictions_v1_nemotron_8b.json`).
-- `docs/eval-results.md` — generovaný report z `python -m claims eval` (20/20 na `google/gemini-decision-2`, tabuľka po stránkach s `P(skip)`, 4×4 matica zámen, dopad chýb, separácia skóre bez prahu, sweep prahov pre Def B, latencia/cena a porovnanie 3 modelov na `v1`).
+| Cesta | Obsah |
+| --- | --- |
+| `data/` | neupravené podklady zo zadania (vrátane `data/README.md` s doslovnými definíciami pre prompt `v1`) |
+| `src/claims/` | `models.py`, `loaders.py`, `rules.py`, `cleaner.py`, `classifier.py`, `engine.py`, `evaluate.py`, `cli.py` |
+| `tests/` | 50 jednotkových testov (pravidlá, prahová brána, deterministický engine, čistenie HTML/SVG, offline evaluácia) |
+| `docs/design.pdf`, `docs/design.md` | **Časť 1:** návrh architektúry a bezpečného nasadenia (2 strany A4) |
+| `docs/questions.md` | otvorené otázky pre reklamačné oddelenie a vývojárov Mailshipu pred produkciou |
+| `eval/predictions_v1*.json` | zamrznutá hlavná cache (`google/gemini-decision-2`, kľúčovaná trojicou hashov) + porovnávacie `v1` cache (`drex_max_v2`, `nemotron_8b`) |
+| `docs/eval-results.md` | generovaný evaluačný report z `python -m claims eval` |
 
 ## Referenčné počty nad podkladmi (33 vstupných riadkov)
 
-Overené v `tests/test_engine.py` čisto proti slovníku z `data/tracking/labels.csv` (bez HTML a bez modelu):
+Overené v `tests/test_engine.py` proti `data/tracking/labels.csv` a potvrdené v `python -m claims run` nad hlavnou cache (`google/gemini-decision-2`, prompt `v1`, prah `0,90`) s **0 rozdielmi**:
 
-- **`CREATE` (Def A, unverified):** **4** (`MS-2026-120001`, `120006`, `120007`, `120008`)
-- **`CREATE` (Def B, verified):** **6** (`MS-2026-120101`, `120112`, `120114`, `120116`, `120118`, `120123`)
-- **`CREATE` (Def B, unverified):** **4** (`MS-2026-120110`, `120111`, `120113`, `120115`)
-- **`NEEDS_REVIEW`:** **3** (`orderId 63e494e9`, `MS-2026-120005`, `120122`)
-- **`SKIP`:** **15** (`120002`, `120003`, `120004`, `120102`, `120103`, `120104`, `120105`, `120106`, `120107`, `120108`, `120109`, `120117`, `120120`, `120124`, `120125`)
-- **Deduplikovaný riadok:** **1** (presný duplikát riadku #21 pre `MS-2026-120101`)
+| Výsledok | Počet | Poznámka |
+| --- | ---: | --- |
+| `CREATE` (Def A, unverified) | **4** | `120001`, `120006`, `120007`, `120008` — vždy iba `draft` |
+| `CREATE` (Def B, verified) | **6** | `120101`, `120112`, `120114`, `120116`, `120118`, `120123` *(viď poznámku nižšie)* |
+| `CREATE` (Def B, unverified) | **4** | `120110`, `120111`, `120113`, `120115` — chýbajúci/nejasný tracking, iba `draft` |
+| `NEEDS_REVIEW` | **3** | `orderId 63e494e9` (chýba číslo), `120005` a `120122` (chýba reportér) |
+| `SKIP` | **15** | vylúčená doprava, nedosiahnuté okno, existujúca reklamácia/vrátenie, `DELIVERED` |
+| Deduplikovaný riadok | **1** | presný duplikát riadku #21 pre `MS-2026-120101` |
+| **Spolu** | **33** | **32 unikátnych rozhodnutí + 1 deduplikovaný riadok** |
 
-`32 unikátnych rozhodnutí + 1 deduplikovaný riadok = 33 vstupných riadkov.`
-
-Pri behu nad uloženou hlavnou cache (`google/gemini-decision-2`, doslovný prompt `v1`, prah `0,90`) sa `python -m claims run` zhoduje s `labels.csv` na **0 rozdielov** (`4` CREATE Def A unverified, `6` CREATE Def B verified, `4` CREATE Def B unverified, `3` `NEEDS_REVIEW`, `15` `SKIP`).
+*Mimo režimu `auto` vznikne nanajvýš `draft` — predvolený `dry_run` nezapisuje nič; `auto` ostáva vypnutý až do zodpovedania otázky č. 1 nižšie práve kvôli `120116` (v boxe), `120118` (neúspešný pokus) a `120123` (na rozvoze) — viď `docs/design.md`.*
 
 ### Súhrn evaluácie čítačky trackingu ([docs/eval-results.md](docs/eval-results.md))
 
@@ -60,27 +134,57 @@ Pri behu nad uloženou hlavnou cache (`google/gemini-decision-2`, doslovný prom
 
 Hlavné zistenia:
 
-- **Pre Doručto SVG netreba screenshoty:** oba silnejšie textové rozhodovacie modely správne prečítali všetky 4 inline `<svg>` časové osi (spárovali `<circle fill="#00a86b">` so susedným `<text>`) a zachytili aj pascu s odovzdaním susedovi (`KV2026100115`) čisto s doslovným promptom `v1`. Lokálny 8B model (`15/20`, `0/6` overených Def B objednávok v `orders.json`) bol na toto v jednom priechode jednoducho malý, no potvrdil, že `TrackingClassifier` sa dá kedykoľvek vymeniť.
-- **Čistá separácia a funkčný prah `0,90`:** pri Gemini má najrizikovejšia reklamovateľná stránka (`KV2026100115`) skóre `P(skip) = 0,2625`, kým každá preskočiteľná stránka má `≥ 0,9147`. Všetkých `9/9` `IN_TRANSIT` eval stránok má istotu `≥ 0,9603` (v `orders.json` to zodpovedá všetkým **6/6** overeným Def B reklamáciám).
-- **Prečo ostal doslovný prompt `v1` namiesto `v2`:** testovali sme aj `v2` s doplnenou vetou o osobnom prevzatí príjemcom. Lokálnemu 8B modelu to pomohlo na `KV2026100115`, no na oboch silnejších modeloch to pokazilo `DT9100124` (`DELIVERED → UNKNOWN`), pretože Doručto v SVG uvádza len „Doručeno“ bez mena preberajúceho. `v2` sme preto zahodili a ostali pri doslovnom `v1` bez úniku z testovacích dát.
-- **Kalibrácia, limity a produkčné DPA:** `KV2026100115` bola najmenej istá predikcia pri oboch silných modeloch (`0,7248` Gemini, `0,6372` Drex), čo potvrdzuje potrebu kalibrácie po dopravcoch počas `dry_run`. Výsledok `20/20` na `n = 20` je sľubná diagnostika, nie štatistický dôkaz. Evaluačné volania šli cez OpenRouter → Google AI Studio (~$0,08 mesačne pri 50 stránkach denne); produkcia vyžaduje priamu zmluvu s EU data residency a ZDR (viď `docs/design.pdf`).
+- **Doručto SVG funguje bez screenshotov:** oba silnejšie textové modely prečítali 4/4 inline `<svg>` časových osí aj pascu so susedom (`KV2026100115`) čisto z doslovného promptu `v1`. Lokálny 8B model (`15/20`) na to v jednom priechode nestačil, no overil zameniteľnosť `TrackingClassifier`.
+- **Čistá separácia na prahu `0,90`:** pri Gemini má najrizikovejšia reklamovateľná stránka `P(skip) = 0,2625`, kým všetky preskočiteľné stránky sú `≥ 0,9147` a všetkých `9/9` `IN_TRANSIT` má istotu `≥ 0,9603`.
+- **Ostávame pri doslovnom `v1`:** testovaný `v2` (s vetou o osobnom prevzatí) rozbil `DT9100124` (`DELIVERED → UNKNOWN`), lebo Doručto neuvádza meno preberajúceho — preto sme ho zahodili a nevkladali pravidlá zo vzorky.
+- **Kalibrácia a DPA:** `20/20` na `n = 20` je diagnostika, nie štatistický dôkaz; prahy treba nakalibrovať po dopravcoch počas `dry_run` a v produkcii použiť priamu zmluvu s EU data residency a ZDR (`docs/design.pdf`).
 
 ## Prečo Python namiesto TypeScriptu
 
-Pri časovom rámci 4–5 hodín dal Python + `uv` najčistejší a najrýchlejší stack na prácu s YAML pravidlami (`pyyaml`), čistením HTML5 (`beautifulsoup4`), kalendárnymi dňami v `ZoneInfo("Europe/Prague")`, evaluáciou a `pytest`. Čítačka trackingu sedí za minimálnym protokolom `TrackingClassifier`, takže model alebo runtime možno vymeniť bez zásahu do pravidiel.
+Hlavný dôvod je pragmatický: Python ovládam najlepšie a potrebujem rozumieť každému riadku kódu, ktorý píšem a obhajujem. Pri časovom rámci 4–5 hodín zároveň Python + `uv` dal čistý a rýchly stack na YAML pravidlá (`pyyaml`), čistenie HTML5 (`beautifulsoup4`), pražské kalendárne dni (`ZoneInfo("Europe/Prague")`), evaluáciu a `pytest`. Čítačka trackingu sedí za minimálnym protokolom `TrackingClassifier`, takže model či runtime možno vymeniť bez zásahu do pravidiel.
 
 ## Nejasnosti, predpoklady a zámerné zjednodušenia
 
-- **Neaktuálny stav v Mailshipe (`tracking_delivered`):** Objednávky `MS-2026-120105` (`KV2026100105`), `MS-2026-120117` (`EX7710117`) a `MS-2026-120124` (`DT9100124`) sú v `orders.json` stále v stave `carrier_picked_up`, hoci dopravca potvrdzuje `DELIVERED`. Engine ich preskočí (`tracking_delivered`) a do stavov v Mailshipe nezasahuje.
+- **Neaktuálny stav v Mailshipe (`tracking_delivered`):** Objednávky `MS-2026-120105`, `120117` a `120124` sú v `orders.json` stále `carrier_picked_up`, hoci dopravca potvrdzuje `DELIVERED`. Engine ich preskočí a do stavov v Mailshipe nezasahuje.
 - **Def A + `IN_TRANSIT`:** Smeruje do `NEEDS_REVIEW` (`stale_status_picked_up`), nie do `SKIP`, aby zásielka prevzatá dopravcom neostala navždy neviditeľná pre Definíciu B.
-- **Existujúce reklamácie:** Doslovné pravidlo zo zadania — akýkoľvek záznam v `complaints.json` (`draft`/`open`/`closed`) objednávku preskočí; prípad uzavretej reklamácie z iného dôvodu otvárame v `docs/questions.md`.
-- **Prah istoty `0,90`:** Odvodený z pomeru ceny chýb (`P(DELIVERED) + P(RETURNING) ≥ C_miss / (C_miss + C_draft)`, cca `0,91` pri 10:1), nie naladený na `n = 20`. Natívne skóre modelu nie sú kalibrované; kalibrácia proti rozhodnutiam tímu patrí do `dry_run` týždňov.
+- **Existujúce reklamácie:** Doslovné pravidlo zo zadania — akýkoľvek záznam v `complaints.json` (`draft`/`open`/`closed`) objednávku preskočí; uzavretú reklamáciu z iného dôvodu otvárame v `docs/questions.md`.
+- **Prah istoty `0,90`:** Odvodený z pomeru ceny chýb (`P(DELIVERED) + P(RETURNING) ≥ C_miss / (C_miss + C_draft)`, cca `0,91` pri 10:1), nie naladený na `n = 20`. Kalibrácia natívnych skóre patrí do fázy `dry_run`.
 - **Transparentnosť k evaluácii:** Pred napísaním `v1` som si prezrel všetkých 20 HTML stránok; prompt `v1` napriek tomu používa výhradne štyri doslovné definície z `data/README.md` bez príkladov z `labels.csv`.
-- **Prehrávanie dát zo zadania a prísne loadery:** `claims run` zámerne používa fixný čas behu zo zadania (`2026-11-02 07:30 Europe/Prague`) a loadery pri chybe schémy zámerne padajú nahlas.
+- **Prehrávanie dát a prísne loadery:** `claims run` používa fixný čas behu zo zadania (`2026-11-02 07:30 Europe/Prague`) a loadery pri chybe schémy padajú nahlas.
 
 ## Čo je zámerne vynechané
 
-- **Renderovanie screenshotov (napr. Doručto SVG):** inline `<svg>` ostáva v čistom HTML a oba silnejšie textové modely (`google/gemini-decision-2`, `nace-ai/drex-max-v2`) dali na Doručto 4/4 bez renderovania.
+- **Renderovanie screenshotov (napr. Doručto SVG):** inline `<svg>` ostáva v čistom HTML a oba silnejšie textové modely dali Doručto 4/4 bez renderovania.
 - **Vybavovanie reklamácie po jej založení** (e-maily, komunikácia s dopravcom, zmena stavu objednávky v Mailshipe).
 - **Ladenie 2-dňových a 14-dňových okien.**
-- **Headless prehliadač** pre čisto JS tracking stránky (také stránky momentálne bezpečne padajú do `UNKNOWN`).
+- **Čisto JS tracking stránky:** v produkcii najprv priamo dátový endpoint dopravcu, headless prehliadač až ako posledná možnosť (dnes takéto stránky bezpečne padajú do `UNKNOWN`).
+- **Detekcia zmeny tracking stránok:** pre každého dopravcu by sme ukladali štrukturálny odtlačok vyčistenej stránky (značky a triedy bez textu). Nový odtlačok spolu s poklesom istoty modelu alebo nárastom `UNKNOWN` spustí upozornenie a opätovnú evaluáciu na novej vzorke stránok daného dopravcu — model zmenu prežije, ale tím sa o nej dozvie.
+
+## Živé pregenerovanie predikcií (voliteľné)
+
+Na bežné overenie netreba žiadny API kľúč. Ak chcete predikcie znova spustiť naživo (vyžaduje `OPENROUTER_API_KEY`):
+
+```bash
+uv run python -m claims eval --live --provider openrouter --model google/gemini-decision-2 --write-cache eval/predictions_v1.json
+```
+
+*(Bez `--write-cache` zapisuje `--live` do nového súboru s časovou značkou a nikdy neprepíše zamrznutú cache. Rovnaké rozhranie `TrackingClassifier` podporuje aj priamy adaptér `--provider gemini` a lokálny `--provider systemone`.)*
+
+## Otvorené otázky pred produkciou
+
+*(Rovnaký zoznam v angličtine je v [docs/questions.md](docs/questions.md).)*
+
+### Pre reklamačné oddelenie
+
+1. **Úložná doba v boxe, rozvoz a neúspešný pokus:** Majú objednávky v stave `carrier_picked_up`, ktoré ešte čakajú v úložnej dobe výdajného boxu (`MS-2026-120116`, do 4. 11.), sú na rozvoze (`MS-2026-120123`) alebo čakajú na depe po neúspešnom pokuse na stránke bez dátumu (`MS-2026-120118`), zakladať 14-dňovú reklamáciu straty automaticky, alebo počkať na uplynutie úložnej doby / výsledok opakovaného doručenia?
+2. **Noví klienti bez reportéra:** Aký je náhradný postup pre klienta, ktorý nemá záznam v matici `reporters.csv` ani žiadnu históriu reklamácií (`Nový klient Zeta`: `MS-2026-120005`, `MS-2026-120122`)?
+3. **Vedľajšie efekty `draft` vs. `open`:** Spúšťa založenie konceptu (`draft`) alebo otvorenej reklamácie (`open`) v Mailshipe automatické e-maily či notifikácie klientovi, reportérovi alebo dopravcovi?
+4. **Uzavretá reklamácia z iného dôvodu:** Zadanie preskočí každú objednávku so záznamom v `complaints.json` (tak je to aj implementované). Má **uzavretá** reklamácia z *iného* dôvodu (napr. uzavreté nevyzdvihnutie alebo poškodenie) blokovať neskoršiu reklamáciu straty na tej istej objednávke?
+5. **Workflow pre `UNKNOWN` / neoverených kandidátov:** Pri prípadoch ako `KV2026100115` (prevzal sused), `EX7710113` (nenájdené u dopravcu) či `MS-2026-120111` (chýbajúce tracking číslo) preferuje tím predpripravené `draft` reklamácie, alebo samostatnú frontu na kontrolu?
+
+### Pre vývojárov Mailshipu
+
+1. **Sémantika `retrack` API:** Beží `retrack` synchrónne alebo asynchrónne? Aké má rate limity a možnosti dávkovania a aktualizuje stav objednávky ešte pred opätovným načítaním?
+2. **Nemenné `clientId`:** Poskytuje Mailship stabilné `clientId`, aby dohľadávanie reportéra nezáviselo od meniteľného názvu klienta?
+3. **Príčina anomálií v exportoch:** Prečo chodia záznamy s `orderNumber: null` (`orderId 63e494e9`), prázdnym dopravcom/URL (`MS-2026-120110`) a presnými duplikátmi riadkov (`MS-2026-120101` riadky #9 a #21)?
+4. **GDPR / DPA obmedzenia:** Ktoré externé AI API a regióny sú schválené pod firemným DPA (EU data residency + Zero Data Retention) na spracovanie trackingových stránok dopravcov?

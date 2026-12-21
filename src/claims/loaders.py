@@ -1,4 +1,4 @@
-"""Pure file loaders with strict schema checks for Mailstep fixtures."""
+"""Pure file loaders with strict schema checks for case-study fixtures."""
 
 from __future__ import annotations
 

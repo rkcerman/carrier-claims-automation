@@ -1,4 +1,4 @@
-"""Core data contracts for the Mailstep claims decision engine and evaluation."""
+"""Core data contracts for the carrier claims decision engine and evaluation."""
 
 from __future__ import annotations
 

@@ -398,7 +398,7 @@ def render_eval_markdown(
             )
 
     cost_note = (
-        "*A local model has zero marginal API cost; this is not Mailstep's production run rate, "
+        "*A local model has zero marginal API cost; this is not a production run rate, "
         "which requires an EU-residency + ZDR contract (see `docs/design.md`).*"
         if report.total_cost_usd == 0.0
         else "*Billed per-call API cost from this evaluation run (OpenRouter → Google AI Studio); "
